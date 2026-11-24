@@ -8,9 +8,27 @@ import { TextureManager } from 'src/resource-manager/texture-manager';
 
 interface SavedScene {
   entities: SavedEntity[];
-  files: Map<string, Blob>[];
-  images: Map<string, HTMLImageElement>;
-  shaders: Map<string, string>[];
+  shaders: Shader[];
+  textures: Texture[];
+  meshes: Mesh[];
+  files: Map<string, Blob>;
+  images: Map<string, Blob>;
+}
+
+interface Texture {
+  id: string;
+  path: string;
+}
+
+interface Shader {
+  id: string;
+  vertex: string;
+  fragment: string;
+}
+
+interface Mesh {
+  id: string;
+  path: string;
 }
 
 interface SavedEntity {
@@ -22,9 +40,11 @@ export class SceneManager {
   static async saveScene(ecs: Ecs): Promise<SavedScene> {
     const scene: SavedScene = {
       entities: [],
-      files: [],
-      images: new Map<string, HTMLImageElement>(),
       shaders: [],
+      textures: [],
+      meshes: [],
+      files: new Map<string, Blob>(),
+      images: new Map<string, Blob>(),
     };
     for (const entity of ecs.getEntities()) {
       const components = ecs.getComponents(entity);
@@ -33,35 +53,39 @@ export class SceneManager {
         components: [],
       };
       for (const component of components) {
+        await this.saveFiles(scene, component);
+        await this.saveShaders(scene, component);
+        await this.saveTextures(scene, component);
         const savedComponent = this.saveComponent(component);
         savedEntity.components.push(savedComponent);
-        const files = await this.saveFiles(component);
-        if (files.size === 0) continue;
-        scene.files.push(files);
-        const shaderFiles = this.saveShaders(component);
-        scene.shaders.push(shaderFiles);
       }
       scene.entities.push(savedEntity);
     }
-    const textures = this.saveTextures();
-    scene.images = textures;
     return scene;
   }
 
-  static saveShaders(component: Component) {
-    const files = new Map<string, string>();
+  static async saveShaders(scene: SavedScene, component: Component) {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga värden
       if (typeof value === 'string') {
         const shader = ShaderManager.getShader(value);
         if (!shader) continue;
         console.log(shader);
-        for (let i = 0; i < shader.paths.length; i++) {
-          files.set(shader.paths[i], value);
-        }
+        const shaders = await ShaderManager.loadShader(
+          shader.paths[0],
+          shader.paths[1],
+        );
+        const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
+        const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
+        scene.files.set(value + '.vert', blob0);
+        scene.files.set(value + '.frag', blob1);
+        scene.shaders.push({
+          id: value,
+          vertex: 'Shaders/' + value + '.vert',
+          fragment: 'Shaders/' + value + '.frag',
+        });
       }
     }
-    return files;
   }
 
   static saveBinary(value: string) {
@@ -79,24 +103,38 @@ export class SceneManager {
     return null;
   }
 
-  static saveTextures() {
-    const images: Map<string, HTMLImageElement> = new Map();
-    // Spara vanliga värden
-    const textures = TextureManager.getTextures();
-    for (const [name, texture] of textures) {
+  static async saveTextures(scene: SavedScene, component: Component) {
+    // Save texture as blob
+    for (const [key, value] of Object.entries(component)) {
+      if (typeof value !== 'string') continue;
+      console.log(value);
+      const texture = TextureManager.getTexture(value);
+      if (!texture) continue;
       const coords = texture.ImageData;
+      console.log(texture);
+      if (coords === null) continue;
       if (coords instanceof Uint8ClampedArray) {
-        const image = this.convertCoordsToImage(coords);
-        images.set(texture.Paths[0], image);
+        const buffer = new ArrayBuffer(coords.byteLength);
+        new Uint8ClampedArray(buffer).set(coords);
+        const blob = new Blob([buffer], {
+          type: 'application/octet-stream',
+        });
+        scene.files.set(value, blob);
+        scene.textures.push({ id: value, path: texture.Paths[0] });
       } else if (coords instanceof HTMLImageElement) {
-        images.set(texture.Paths[0], coords);
+        console.log(coords);
+        const blob = await this.imageToBlob(coords);
+        scene.images.set(texture.Paths[0], blob);
+        scene.textures.push({ id: value, path: texture.Paths[0] });
       } else if (coords instanceof Array) {
         for (let i = 0; i < texture.Paths.length; i++) {
-          images.set(texture.Paths[i], coords[i]);
+          console.log(coords[i]);
+          const blob = await this.imageToBlob(coords[i]);
+          scene.images.set(texture.Paths[i], blob);
+          scene.textures.push({ id: value, path: texture.Paths[i] });
         }
       }
     }
-    return images;
   }
 
   static saveComponent(component: Component) {
@@ -115,22 +153,26 @@ export class SceneManager {
     return result;
   }
 
-  static async saveFiles(component: Component) {
-    const files = new Map<string, Blob>();
+  static async saveFiles(scene: SavedScene, component: Component) {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga filer
       const meshes = this.saveMesh(value);
-      if (meshes) files.set(meshes.path, meshes.blob);
+      if (meshes) {
+        scene.files.set(meshes.path + '.bin', meshes.blob);
+        scene.meshes.push({
+          id: value,
+          path: 'Meshes/' + meshes.path + '.bin',
+        });
+      }
       const positions = this.saveBinary(value);
-      if (positions) files.set(positions.path, positions.blob);
+      if (positions) {
+        scene.files.set(positions.path + '.bin', positions.blob);
+      }
     }
-
-    return files;
   }
 
   static async imageToBlob(image: HTMLImageElement): Promise<Blob> {
     const canvas = document.createElement('canvas');
-
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
 
@@ -148,26 +190,32 @@ export class SceneManager {
     });
   }
 
-  static convertCoordsToImage(coords: Uint8ClampedArray) {
+  static async convertCoordsToImage(coords: Uint8ClampedArray): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const size = Math.sqrt(coords.length / 4);
+
     canvas.width = size;
     canvas.height = size;
 
-    const ctx = canvas.getContext('2d')!;
-    ctx.imageSmoothingEnabled = false;
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) throw Error('Coudl not get ctx');
+
     const imgData = ctx.createImageData(size, size);
-    for (let i = 0; i < coords.length; i += 4) {
-      imgData.data[i + 0] = coords[i + 0];
-      imgData.data[i + 1] = coords[i + 1];
-      imgData.data[i + 2] = coords[i + 2];
-      imgData.data[i + 3] = coords[i + 3];
-    }
+
+    imgData.data.set(coords);
+
     ctx.putImageData(imgData, 0, 0);
-    const url = canvas.toDataURL('image/png');
-    const img = document.createElement('img');
-    img.src = url;
-    return img;
+
+    return new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Could not convert image to Blob'));
+        }
+      }, 'image/png');
+    });
   }
 
   static convertImageToCoords(path: string): Promise<Uint8ClampedArray> {
@@ -373,5 +421,5 @@ export class SceneManager {
     URL.revokeObjectURL(url);
   }
 
-  private static saveToBinary() {}
+  private static saveToBinary(coords: Uint8ClampedArray) {}
 }

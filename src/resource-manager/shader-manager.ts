@@ -12,21 +12,14 @@ export class ShaderManager extends Manager {
   ) {
     const gl = Renderer.getGL;
     if (!gl) throw new Error('GL is not set!');
-    console.log(vertexUrl, fragmentUrl);
-    const shaders = await this.loadShader(
-      '../assets/shaders/' + vertexUrl,
-      '../assets/shaders/' + fragmentUrl,
-    );
+    const shaders = await this.loadShader(vertexUrl, fragmentUrl);
     const vertexShader = this.createShader(gl.VERTEX_SHADER, shaders[0]);
     const fragmentShader = this.createShader(gl.FRAGMENT_SHADER, shaders[1]);
     if (!vertexShader || !fragmentShader)
       throw new Error('Cannot create shader from url');
     const program = this.createProgram(vertexShader, fragmentShader);
     if (program) {
-      const shader = new Shader(program, [
-        '../assets/shaders/' + vertexUrl,
-        '../assets/shaders/' + fragmentUrl,
-      ]);
+      const shader = new Shader(program, [vertexUrl, fragmentUrl]);
       this.shaders.set(key, shader);
       console.log('Added shader ' + key);
       return shader;
@@ -35,10 +28,7 @@ export class ShaderManager extends Manager {
     }
   }
 
-  private static async loadShader(
-    vertexSource: string,
-    fragmentSource: string,
-  ) {
+  public static async loadShader(vertexSource: string, fragmentSource: string) {
     const shaderPromise = await Promise.all([
       fetch(vertexSource).then((res) => res.text()),
       fetch(fragmentSource).then((res) => res.text()),

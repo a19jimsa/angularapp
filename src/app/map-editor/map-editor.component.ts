@@ -622,60 +622,108 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
   async loadAllShaders() {
     await ShaderManager.load(
       'batch',
-      'batch2d_vertex.txt',
-      'batch2d_fragment.txt',
+      '../assets/shaders/batch2d_vertex.txt',
+      '../assets/shaders/batch2d_fragment.txt',
     );
 
     await ShaderManager.load(
       'skybox',
-      'skybox_vertex.txt',
-      'skybox_fragment.txt',
+      '../assets/shaders/skybox_vertex.txt',
+      '../assets/shaders/skybox_fragment.txt',
     );
-    await ShaderManager.load('basic', 'basic_vertex.txt', 'basic_fragment.txt');
+    await ShaderManager.load(
+      'basic',
+      '../assets/shaders/basic_vertex.txt',
+      '../assets/shaders/basic_fragment.txt',
+    );
     await ShaderManager.load(
       'splatmap',
-      'image_vertex.txt',
-      'image_fragment.txt',
+      '../assets/shaders/image_vertex.txt',
+      '../assets/shaders/image_fragment.txt',
     );
-    await ShaderManager.load('water', 'water_vertex.txt', 'water_fragment.txt');
-    await ShaderManager.load('debug', 'debug_vertex.txt', 'debug_fragment.txt');
-    await ShaderManager.load('fire', 'fire_vertex.txt', 'fire_fragment.txt');
-    await ShaderManager.load('heal', 'heal_vertex.txt', 'heal_fragment.txt');
+    await ShaderManager.load(
+      'water',
+      '../assets/shaders/water_vertex.txt',
+      '../assets/shaders/water_fragment.txt',
+    );
+    await ShaderManager.load(
+      'debug',
+      '../assets/shaders/debug_vertex.txt',
+      '../assets/shaders/debug_fragment.txt',
+    );
+    await ShaderManager.load(
+      'fire',
+      '../assets/shaders/fire_vertex.txt',
+      '../assets/shaders/fire_fragment.txt',
+    );
+    await ShaderManager.load(
+      'heal',
+      '../assets/shaders/heal_vertex.txt',
+      '../assets/shaders/heal_fragment.txt',
+    );
     await ShaderManager.load(
       'lightning',
-      'lightning_vertex.txt',
-      'lightning_fragment.txt',
+      '../assets/shaders/lightning_vertex.txt',
+      '../assets/shaders/lightning_fragment.txt',
     );
     await ShaderManager.load(
       'portal',
-      'portal_vertex.txt',
-      'portal_fragment.txt',
+      '../assets/shaders/portal_vertex.txt',
+      '../assets/shaders/portal_fragment.txt',
     );
     await ShaderManager.load(
       'tornado',
-      'tornado_vertex.txt',
-      'tornado_fragment.txt',
+      '../assets/shaders/tornado_vertex.txt',
+      '../assets/shaders/tornado_fragment.txt',
     );
-    await ShaderManager.load('aura', 'aura_vertex.txt', 'aura_fragment.txt');
-    await ShaderManager.load('vfx', 'vfx_vertex.txt', 'vfx_fragment.txt');
+    await ShaderManager.load(
+      'aura',
+      '../assets/shaders/aura_vertex.txt',
+      '../assets/shaders/aura_fragment.txt',
+    );
+    await ShaderManager.load(
+      'vfx',
+      '../assets/shaders/vfx_vertex.txt',
+      '../assets/shaders/vfx_fragment.txt',
+    );
     await ShaderManager.load(
       'fire_vfx',
-      'fire_vfx_vertex.txt',
-      'fire_vfx_fragment.txt',
+      '../assets/shaders/fire_vfx_vertex.txt',
+      '../assets/shaders/fire_vfx_fragment.txt',
     );
-    await ShaderManager.load('beam', 'beam_vertex.txt', 'beam_fragment.txt');
+    await ShaderManager.load(
+      'beam',
+      '../assets/shaders/beam_vertex.txt',
+      '../assets/shaders/beam_fragment.txt',
+    );
 
-    await ShaderManager.load('wave', 'wave_vertex.txt', 'wave_fragment.txt');
-    await ShaderManager.load('wind', 'wind_vertex.txt', 'wind_fragment.txt');
+    await ShaderManager.load(
+      'wave',
+      '../assets/shaders/wave_vertex.txt',
+      '../assets/shaders/wave_fragment.txt',
+    );
+    await ShaderManager.load(
+      'wind',
+      '../assets/shaders/wind_vertex.txt',
+      '../assets/shaders/wind_fragment.txt',
+    );
 
-    await ShaderManager.load('trail', 'trail_vertex.txt', 'trail_fragment.txt');
+    await ShaderManager.load(
+      'trail',
+      '../assets/shaders/trail_vertex.txt',
+      '../assets/shaders/trail_fragment.txt',
+    );
 
-    await ShaderManager.load('tree', 'tree_vertex.txt', 'tree_fragment.txt');
+    await ShaderManager.load(
+      'tree',
+      '../assets/shaders/tree_vertex.txt',
+      '../assets/shaders/tree_fragment.txt',
+    );
 
     await ShaderManager.load(
       'framebuffer',
-      'framebuffer_vertex.txt',
-      'framebuffer_fragment.txt',
+      '../assets/shaders/framebuffer_vertex.txt',
+      '../assets/shaders/framebuffer_fragment.txt',
     );
   }
 
@@ -1027,7 +1075,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
   protected async createTerrain() {
     const newEntity = this.ecs.createEntity();
-    const size = 512;
+    const size = 128;
     const width = 250;
     const depth = 250;
     const height = 250;
@@ -1052,14 +1100,14 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     this.ecs.addComponent<BrushImage>(newEntity, new BrushImage());
     const grass = 'grass' + newEntity;
-    const grassMount = 10000;
+    const grassAmount = 10000;
     this.ecs.addComponent<Grass>(
       newEntity,
-      new Grass(grassMount, grass, 'grassPositions' + newEntity),
+      new Grass(grassAmount, grass, 'grassPositions' + newEntity),
     );
     const grassPositions = ArrayManager.createPositions(
       'grassPositions' + newEntity,
-      grassMount * 3,
+      grassAmount * 3,
     );
 
     const tree = this.ecs.addComponent<Tree>(
@@ -1112,8 +1160,8 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     //Grass
     const grassShader = await ShaderManager.load(
       'grass',
-      'grass_vertex.txt',
-      'grass_fragment.txt',
+      '../assets/shaders/grass_vertex.txt',
+      '../assets/shaders/grass_fragment.txt',
     );
     const grassModel = new Model();
     grassModel.addGrass();
@@ -1247,7 +1295,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     this.ecs.addComponent<Water>(entity, new Water());
     this.ecs.addComponent<Surface>(entity, new Surface());
     const material = new RenderMaterial('water' + entity);
-
     this.ecs.addComponent<MeshRenderer>(
       entity,
       new MeshRenderer('water', ['water'], material, 'water'),
@@ -1445,24 +1492,39 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
   async saveScene() {
     const scene = await SceneManager.saveScene(this.ecs);
-    console.log(scene);
-
     const formData = new FormData();
 
-    // // Scenens metadata
-    // formData.append(
-    //   'scene',
-    //   new Blob([JSON.stringify(scene.entities)], {
-    //     type: 'application/json',
-    //   }),
-    // );
+    console.log(scene);
 
-    // Alla bilder och binärfiler
-    // for (const [path, blob] of scene.files) {
-    //   formData.append('files', blob, path);
-    // }
+    const sceneData = {
+      entities: scene.entities,
+      shaders: scene.shaders,
+      textures: scene.textures,
+      meshes: scene.meshes,
+    };
 
-    // this.http.post('http://localhost:5127/api/scenes', formData).subscribe();
+    formData.append(
+      'scene',
+      new Blob([JSON.stringify(sceneData)], { type: 'application/json' }),
+      'scene.json',
+    );
+
+    for (const [path, blob] of scene.files) {
+      const filename = path.split('/').pop()!;
+      formData.append('files', blob, filename);
+    }
+
+    for (const [path, blob] of scene.images) {
+      const filename = path.split('/').pop()!;
+      formData.append('images', blob, filename);
+    }
+
+    return this.http
+      .post('http://localhost:5217/api/scenes/', formData)
+      .subscribe({
+        next: (e) => console.log(e),
+        error: (e) => console.error(e),
+      });
   }
 
   async loadScene($event: Event) {
@@ -1605,11 +1667,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       [image],
       true,
     );
-    const imageData = new Uint8ClampedArray(128 * 4);
+    const size = 128;
+    const rgba = 4;
+    const imageData = new Uint8ClampedArray(size * rgba);
     TextureManager.addTexture(
       'particleTexture' + entity,
-      128,
-      128,
+      size,
+      size,
       'u_texture',
       imageData,
       false,
