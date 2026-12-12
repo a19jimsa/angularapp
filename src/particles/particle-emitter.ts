@@ -115,6 +115,7 @@ export class ParticleEmitter extends Component {
   stride: number;
 
   constructor(
+    id: string,
     shaderId: string,
     meshId: string,
     materialId: string,
@@ -125,7 +126,7 @@ export class ParticleEmitter extends Component {
     this.maxParticles = 10000;
     this.stride = stride;
     this.particles = new Float32Array(this.maxParticles * this.stride);
-    this.particleProp = new ParticleProp();
+    this.particleProp = new ParticleProp(id);
     this.models = Models.Quad;
 
     this.emitting = true;

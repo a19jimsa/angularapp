@@ -13,6 +13,7 @@ export class Particle {
 }
 
 export class ParticleProp {
+  id: string;
   position: vec3 = vec3.fromValues(250, 0, 480);
   angleMin: number = 0;
   angleMax: number = 0;
@@ -102,5 +103,7 @@ export class ParticleProp {
   lifetimeRandomness: number = 0;
   emissionOffset: vec3 = vec3.fromValues(1, 1, 1);
   emissionScale: vec3 = vec3.fromValues(0, 0, 0);
-  constructor() {}
+  constructor(id: string) {
+    this.id = id;
+  }
 }

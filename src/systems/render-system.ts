@@ -200,9 +200,9 @@ export class RenderSystem {
         }
         const material = meshRenderer.material;
         if (splatmap) {
-          const texture = TextureManager.getTexture(splatmap.slot);
+          const texture = TextureManager.getTexture(splatmap.splatmapId);
           if (!texture)
-            throw new Error('Could not get texture of ' + splatmap.slot);
+            throw new Error('Could not get texture of ' + splatmap.splatmapId);
           const coords = ArrayManager.getCoords(splatmap.splatmapId);
           if (splatmap.dirty) {
             texture.updateTexture(coords);
@@ -332,7 +332,7 @@ export class RenderSystem {
           console.log('Could not get vertex array' + grass.meshId);
           continue;
         }
-        const positions = ArrayManager.getPositions(grass.grassPositionId);
+        const positions = ArrayManager.getInstances(grass.instanceId);
         Renderer.drawInstancing(
           mesh,
           meshRenderer.material,
@@ -373,7 +373,7 @@ export class RenderSystem {
           console.log('Could not get vertex array' + tree.meshId);
           break;
         }
-        const treePositions = ArrayManager.getPositions(tree.positionsId);
+        const treePositions = ArrayManager.getInstances(tree.positionsId);
         Renderer.drawInstancing(
           mesh,
           meshRenderer.material,

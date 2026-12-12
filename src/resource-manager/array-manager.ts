@@ -35,7 +35,7 @@ export class ArrayManager {
     return array as Uint8ClampedArray;
   }
 
-  public static getPositions(key: string): Float32Array {
+  public static getInstances(key: string): Float32Array {
     const array = this.arrays.get(key);
     if (!array) throw new Error('Could not get array with key ' + key);
     return array as Float32Array;

@@ -8,11 +8,11 @@ export class Grass extends Component {
   meshId: string;
   materialId: string = 'grass';
   //Max grass per buffer * xyz
-  grassPositionId: string;
-  constructor(maxAmount: number, meshId: string, grassPositionId: string) {
+  instanceId: string;
+  constructor(maxAmount: number, meshId: string, instanceId: string) {
     super();
     this.maxAmount = maxAmount;
     this.meshId = meshId;
-    this.grassPositionId = grassPositionId;
+    this.instanceId = instanceId;
   }
 }

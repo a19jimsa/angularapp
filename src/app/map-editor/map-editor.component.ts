@@ -1096,7 +1096,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     const splatmap = this.ecs.addComponent<Splatmap>(
       newEntity,
-      new Splatmap('splatmapId' + newEntity, size, 'splatmapSlot' + newEntity),
+      new Splatmap('splatmapId' + newEntity, size),
     );
     this.ecs.addComponent<BrushImage>(newEntity, new BrushImage());
     const grass = 'grass' + newEntity;
@@ -1139,7 +1139,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       splatmap.size,
     );
     TextureManager.addTexture(
-      'splatmapSlot' + newEntity,
+      splatmap.splatmapId,
       size,
       size,
       'u_splatmap',
@@ -1147,11 +1147,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       false,
     );
 
-    const textureIds: string[] = [
-      'splatmapSlot' + newEntity,
-      'brushes',
-      'terrain',
-    ];
+    const textureIds: string[] = [splatmap.splatmapId, 'brushes', 'terrain'];
     this.ecs.addComponent<MeshRenderer>(
       newEntity,
       new MeshRenderer('terrain' + newEntity, textureIds, material, 'splatmap'),
@@ -1498,9 +1494,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
     const sceneData = {
       entities: scene.entities,
-      shaders: scene.shaders,
-      textures: scene.textures,
-      meshes: scene.meshes,
     };
 
     formData.append(
@@ -1510,13 +1503,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
 
     for (const [path, blob] of scene.files) {
-      const filename = path.split('/').pop()!;
-      formData.append('files', blob, filename);
-    }
-
-    for (const [path, blob] of scene.images) {
-      const filename = path.split('/').pop()!;
-      formData.append('images', blob, filename);
+      formData.append('files', blob, path);
     }
 
     return this.http
@@ -1527,10 +1514,12 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       });
   }
 
+  //in work progress...
   async loadScene($event: Event) {
     //const scene = SceneManager.loadScene($event);
   }
 
+  //Load mehs from html input event
   async loadMesh(event: Event) {
     const input = event.target as HTMLInputElement;
 
@@ -1637,6 +1626,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const particleEmitter = this.ecs.addComponent<ParticleEmitter>(
       entity,
       new ParticleEmitter(
+        'fire',
         'wave',
         'particleEmitter' + entity,
         'material' + entity,

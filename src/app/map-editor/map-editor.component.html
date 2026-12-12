@@ -300,7 +300,7 @@
                         terrain.tiling
                       }}</label>
                     </div>
-                    <mat-slider min="0.1" max="1" step="0.1">
+                    <mat-slider min="0.01" max="1" step="0.01">
                       <input matSliderThumb [(ngModel)]="terrain.tiling" />
                     </mat-slider>
                     <div class="example-label-container">
@@ -316,7 +316,7 @@
                     </mat-slider>
                     <div class="row">
                       <mat-form-field class="col-4">
-                        <mat-label>X</mat-label>
+                        <mat-label>R</mat-label>
                         <input
                           min="0"
                           max="1"
@@ -328,7 +328,7 @@
                       </mat-form-field>
 
                       <mat-form-field class="col-4">
-                        <mat-label>Y</mat-label>
+                        <mat-label>G</mat-label>
                         <input
                           min="0"
                           max="1"
@@ -339,7 +339,7 @@
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
-                        <mat-label>Z</mat-label>
+                        <mat-label>B</mat-label>
                         <input
                           min="0"
                           max="1"
@@ -1020,11 +1020,22 @@
                     <mat-panel-title> {{ item.type }} </mat-panel-title>
                     <mat-panel-description> </mat-panel-description>
                   </mat-expansion-panel-header>
-                  <mat-checkbox
-                    class="example-margin"
-                    [(ngModel)]="particleEmitter.emitting"
-                    >Emitting</mat-checkbox
-                  >
+                  <div class="d-flex flex-column justify-content-center">
+                    <mat-form-field class="example-form-field">
+                      <mat-label>Effect Id</mat-label>
+                      <input
+                        matInput
+                        type="text"
+                        [(ngModel)]="particleEmitter.particleProp.id"
+                      />
+                    </mat-form-field>
+                    <mat-checkbox
+                      class="example-margin"
+                      [(ngModel)]="particleEmitter.emitting"
+                      >Emitting</mat-checkbox
+                    >
+                  </div>
+
                   @if (animation) {
                     <button
                       mat-fab

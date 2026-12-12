@@ -2,7 +2,7 @@
 precision mediump sampler2DArray;
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_texcoord;
-
+//Instance
 layout(location = 2) in vec3 a_instances;
 layout(location = 3) in float a_age;
 layout(location = 4) in vec3 a_rotation;

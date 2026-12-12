@@ -1,6 +1,7 @@
 import { Entity } from 'src/app/entity';
 import { Component } from 'src/components/component';
 import { Ecs } from 'src/core/ecs';
+import { ParticleEmitter } from 'src/particles/particle-emitter';
 import { ArrayManager } from 'src/resource-manager/array-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
@@ -8,27 +9,7 @@ import { TextureManager } from 'src/resource-manager/texture-manager';
 
 interface SavedScene {
   entities: SavedEntity[];
-  shaders: Shader[];
-  textures: Texture[];
-  meshes: Mesh[];
   files: Map<string, Blob>;
-  images: Map<string, Blob>;
-}
-
-interface Texture {
-  id: string;
-  path: string;
-}
-
-interface Shader {
-  id: string;
-  vertex: string;
-  fragment: string;
-}
-
-interface Mesh {
-  id: string;
-  path: string;
 }
 
 interface SavedEntity {
@@ -40,11 +21,7 @@ export class SceneManager {
   static async saveScene(ecs: Ecs): Promise<SavedScene> {
     const scene: SavedScene = {
       entities: [],
-      shaders: [],
-      textures: [],
-      meshes: [],
       files: new Map<string, Blob>(),
-      images: new Map<string, Blob>(),
     };
     for (const entity of ecs.getEntities()) {
       const components = ecs.getComponents(entity);
@@ -53,9 +30,11 @@ export class SceneManager {
         components: [],
       };
       for (const component of components) {
-        await this.saveFiles(scene, component);
+        await this.saveMeshFile(scene, component);
+        await this.saveInstance(scene, component);
         await this.saveShaders(scene, component);
         await this.saveTextures(scene, component);
+        await this.saveEffects(scene, component);
         const savedComponent = this.saveComponent(component);
         savedEntity.components.push(savedComponent);
       }
@@ -68,6 +47,7 @@ export class SceneManager {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga värden
       if (typeof value === 'string') {
+        //Totally okey solution, just bring back everythiung to shader then. value is the key...
         const shader = ShaderManager.getShader(value);
         if (!shader) continue;
         console.log(shader);
@@ -77,30 +57,20 @@ export class SceneManager {
         );
         const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
         const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
-        scene.files.set(value + '.vert', blob0);
-        scene.files.set(value + '.frag', blob1);
-        scene.shaders.push({
-          id: value,
-          vertex: 'Shaders/' + value + '.vert',
-          fragment: 'Shaders/' + value + '.frag',
-        });
+        scene.files.set('Shaders/' + value + '/' + value + '.vert', blob0);
+        scene.files.set('Shaders/' + value + '/' + value + '.frag', blob1);
       }
     }
   }
 
-  static saveBinary(value: string) {
-    const coords = ArrayManager.get(value);
-    if (coords instanceof Float32Array) {
-      const binary = this.savePositions(value);
-      if (!binary) return null;
-      return binary;
+  static async saveEffects(scene: SavedScene, component: Component) {
+    if (component instanceof ParticleEmitter) {
+      const particleProp = component.particleProp;
+      const blob = new Blob([JSON.stringify(particleProp)], {
+        type: 'application/json',
+      });
+      scene.files.set(`Effects/${particleProp.id}/particle.json`, blob);
     }
-    const meshCoords = MeshManager.getMesh(value);
-    if (meshCoords) {
-      const binary = this.saveMesh(value);
-      return binary;
-    }
-    return null;
   }
 
   static async saveTextures(scene: SavedScene, component: Component) {
@@ -114,24 +84,16 @@ export class SceneManager {
       console.log(texture);
       if (coords === null) continue;
       if (coords instanceof Uint8ClampedArray) {
-        const buffer = new ArrayBuffer(coords.byteLength);
-        new Uint8ClampedArray(buffer).set(coords);
-        const blob = new Blob([buffer], {
-          type: 'application/octet-stream',
-        });
-        scene.files.set(value, blob);
-        scene.textures.push({ id: value, path: texture.Paths[0] });
+        const blob = await this.convertCoordsToImage(coords);
+        scene.files.set('Textures/' + value + '/' + value + '.png', blob);
       } else if (coords instanceof HTMLImageElement) {
         console.log(coords);
         const blob = await this.imageToBlob(coords);
-        scene.images.set(texture.Paths[0], blob);
-        scene.textures.push({ id: value, path: texture.Paths[0] });
+        scene.files.set('Textures/' + value + '/' + value + '.png', blob);
       } else if (coords instanceof Array) {
         for (let i = 0; i < texture.Paths.length; i++) {
-          console.log(coords[i]);
           const blob = await this.imageToBlob(coords[i]);
-          scene.images.set(texture.Paths[i], blob);
-          scene.textures.push({ id: value, path: texture.Paths[i] });
+          scene.files.set('Textures/' + value + '/' + value + i + '.png', blob);
         }
       }
     }
@@ -153,21 +115,28 @@ export class SceneManager {
     return result;
   }
 
-  static async saveFiles(scene: SavedScene, component: Component) {
+  static async saveMeshFile(scene: SavedScene, component: Component) {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga filer
       const meshes = this.saveMesh(value);
       if (meshes) {
-        scene.files.set(meshes.path + '.bin', meshes.blob);
-        scene.meshes.push({
-          id: value,
-          path: 'Meshes/' + meshes.path + '.bin',
+        scene.files.set('Meshes/' + meshes.path + '.bin', meshes.blob);
+      }
+    }
+  }
+
+  static async saveInstance(scene: SavedScene, component: Component) {
+    for (const [key, value] of Object.entries(component)) {
+      try {
+        console.log(key, value);
+        const instances = ArrayManager.getInstances(value);
+        const buffer = new ArrayBuffer(instances.byteLength);
+        new Float32Array(buffer).set(instances);
+        const blob = new Blob([buffer], {
+          type: 'application/octet-stream',
         });
-      }
-      const positions = this.saveBinary(value);
-      if (positions) {
-        scene.files.set(positions.path + '.bin', positions.blob);
-      }
+        scene.files.set('Instances/' + value + '/' + value + '.bin', blob);
+      } catch (error) {}
     }
   }
 
@@ -285,24 +254,6 @@ export class SceneManager {
     // link.click();
     // document.body.removeChild(link);
     // URL.revokeObjectURL(url);
-  }
-
-  static savePositions(id: string) {
-    const positions = ArrayManager.getPositions(id);
-    if (!positions) return null;
-
-    const buffer = new ArrayBuffer(positions.byteLength);
-
-    new Float32Array(buffer).set(positions);
-
-    const blob = new Blob([buffer], {
-      type: 'application/octet-stream',
-    });
-
-    return {
-      path: id,
-      blob,
-    };
   }
 
   static async loadMesh(file: File): Promise<[Float32Array, Uint16Array]> {

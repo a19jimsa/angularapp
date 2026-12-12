@@ -270,7 +270,7 @@ export class BrushSystem {
   ) {
     const flower = ecs.getComponent<Flower>(meshBrush.entity, 'Flower');
     if (!flower) return;
-    const positions = ArrayManager.getPositions(flower.flowerId);
+    const positions = ArrayManager.getInstances(flower.instanceId);
     positions[flower.amount] = position.x;
     positions[flower.amount + 1] = position.y;
     positions[flower.amount + 2] = position.z;
@@ -284,7 +284,7 @@ export class BrushSystem {
   ) {
     const grass = ecs.getComponent<Grass>(meshBrush.entity, 'Grass');
     if (!grass) return;
-    const positions = ArrayManager.getPositions(grass.grassPositionId);
+    const positions = ArrayManager.getInstances(grass.instanceId);
     positions[grass.amount] = position.x;
     positions[grass.amount + 1] = position.y;
     positions[grass.amount + 2] = position.z;
@@ -298,7 +298,7 @@ export class BrushSystem {
   ) {
     const tree = ecs.getComponent<Tree>(meshBrush.entity, 'Tree');
     if (!tree) return;
-    const treePositions = ArrayManager.getPositions(tree.positionsId);
+    const treePositions = ArrayManager.getInstances(tree.positionsId);
     treePositions[tree.index] = position.x;
     treePositions[tree.index + 1] = position.y + meshBrush.scale / 2;
     treePositions[tree.index + 2] = position.z;
