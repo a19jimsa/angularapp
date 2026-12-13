@@ -4,7 +4,6 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
-  Inject,
   inject,
   OnDestroy,
   ViewChild,
@@ -25,7 +24,11 @@ import { MatSliderModule } from '@angular/material/slider';
 import { MatRadioModule } from '@angular/material/radio';
 import { Mesh } from 'src/components/mesh';
 import { Surface } from 'src/components/surface';
-import { BlendMode, Material as RenderMaterial } from 'src/renderer/material';
+import {
+  BlendMode,
+  Material,
+  Material as RenderMaterial,
+} from 'src/renderer/material';
 import { RenderSystem } from 'src/systems/render-system';
 import { BrushSystem } from 'src/systems/brush-system';
 import { Splatmap } from 'src/components/splatmap';
@@ -49,7 +52,7 @@ import { Controlable } from 'src/components/controlable';
 import { Player } from 'src/components/player';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { MouseHandler } from 'src/core/mouse-handler';
-import { mat4, vec2, vec3, vec4 } from 'gl-matrix';
+import { vec3 } from 'gl-matrix';
 import { Light } from 'src/components/light';
 import { Renderer } from 'src/renderer/renderer';
 import { PerspectiveCamera } from 'src/renderer/perspective-camera';
@@ -93,12 +96,11 @@ import { AssetManager } from 'src/resource-manager/asset-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
 import { Flower } from 'src/components/flower';
 import { MeshRenderer } from 'src/components/mesh-renderer';
-import { Texture } from 'src/renderer/texture';
+import { Target, Texture } from 'src/renderer/texture';
 import { MaterialManager } from 'src/resource-manager/material-manager';
 import { EditorMoveSystem } from 'src/systems/editor-move-system';
 import { Pivot } from 'src/components/pivot';
 import { ArrayManager } from 'src/resource-manager/array-manager';
-
 type IsSelected = {
   select: boolean;
   element: number;
@@ -800,9 +802,8 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       'assets/brushes/texture_brush.jpg',
     );
 
-    const textureArray = await TextureManager.addTextureArray(
+    const textureArray = new Texture(
       'brushes',
-      'u_brushes',
       [
         smokeBrushImage,
         starBrushImage,
@@ -812,8 +813,24 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
         mountainBrushImage0,
         mountainBrushImage1,
       ],
+      Target.TEXTURE_2D_ARRAY,
+      smokeBrushImage.width,
+      smokeBrushImage.height,
+      'u_brushes',
       false,
+      [
+        smokeBrushImage.src,
+        starBrushImage.src,
+        terrainBrushImage.src,
+        roundBrushImage.src,
+        textureImage.src,
+        mountainBrushImage0.src,
+        mountainBrushImage1.src,
+      ],
     );
+    TextureManager.addTexture(textureArray);
+    TextureManager.bindTexture(textureArray);
+
     const circle = await AssetManager.loadImage('assets/textures/circle.png');
     const circle2 = await AssetManager.loadImage(
       'assets/textures/circle_02.png',
@@ -893,19 +910,21 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
     const mosaik = await AssetManager.loadImage('assets/textures/mosaik.png');
 
-    const framebuffer = TextureManager.addTexture(
+    const framebuffer = new Texture(
       'framebuffer',
+      null,
+      Target.TEXTURE_2D,
       Renderer.getWidth(),
       Renderer.getHeight(),
       'u_frameBuffer',
-      null,
       false,
+      ['frameBuffer'],
     );
     framebuffer.createFramebuffer();
+    TextureManager.addTexture(framebuffer);
 
-    const terrainTexture = TextureManager.addTextureArray(
+    const terrainTexture = new Texture(
       'terrain',
-      'u_textures',
       [
         mosaik,
         texture1,
@@ -923,8 +942,31 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
         sand,
         goldMountain,
       ],
+      Target.TEXTURE_2D_ARRAY,
+      mosaik.width,
+      mosaik.height,
+      'u_textures',
       true,
+      [
+        mosaik.src,
+        texture1.src,
+        mountaintexture4.src,
+        mountaintexture2.src,
+        mountaintexture3.src,
+        texture2.src,
+        texture3.src,
+        mountaintexture.src,
+        mountainNormal.src,
+        brus.src,
+        ambientOcclusion.src,
+        pebbles.src,
+        pebblesAO.src,
+        sand.src,
+        goldMountain.src,
+      ],
     );
+    TextureManager.addTexture(terrainTexture);
+    TextureManager.bindTexture(terrainTexture);
 
     this.brushImages.push(
       ...[
@@ -945,13 +987,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       'assets/textures/water_normal_01.jpg',
     );
 
-    const waterTextureArray = TextureManager.addTextureArray(
-      'water',
-      'u_textures',
-      [waterTexture],
-      true,
-    );
-
     const tree1 = await AssetManager.loadImage('/assets/trees/tree_004.png');
     const tree6 = await AssetManager.loadImage('/assets/trees/tree_006.png');
     const tree8 = await AssetManager.loadImage('/assets/trees/tree_008.png');
@@ -963,19 +998,32 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const bush1 = await AssetManager.loadImage('/assets/bushes/bushes2.png');
     const bush2 = await AssetManager.loadImage('/assets/bushes/bushes3.png');
 
-    const treeTextureArray = TextureManager.addTextureArray(
+    const treeTextureArray = new Texture(
       'trees',
-      'u_textures',
       [tree1, tree6, tree8, bush1, bush2, flower1],
+      Target.TEXTURE_2D_ARRAY,
+      tree1.width,
+      tree1.height,
+      'u_textures',
       false,
+      [tree1.src, tree6.src, tree8.src, bush1.src, bush2.src, flower1.src],
+    );
+    TextureManager.addTexture(treeTextureArray);
+    TextureManager.bindTexture(treeTextureArray);
+
+    const flowerTextureArray = new Texture(
+      'flowers',
+      [flower1],
+      Target.TEXTURE_2D_ARRAY,
+      flower1.width,
+      flower1.height,
+      'u_textures',
+      false,
+      [flower1.src],
     );
 
-    const flowerTextureArray = TextureManager.addTextureArray(
-      'flowers',
-      'u_textures',
-      [flower1],
-      false,
-    );
+    TextureManager.addTexture(flowerTextureArray);
+    TextureManager.bindTexture(flowerTextureArray);
 
     const lightning = await AssetManager.loadImage(
       '/assets/textures/lightning.jpg',
@@ -986,22 +1034,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     const healing1 = await AssetManager.loadImage(
       '/assets/textures/heal_shade.jpg',
-    );
-
-    const healtextures = TextureManager.addTextureArray(
-      'heal',
-      'u_textures',
-      [healing],
-      true,
-    );
-
-    const healtexture = TextureManager.addTexture(
-      'healing1',
-      healing1.width,
-      healing1.height,
-      'u_texture',
-      healing1,
-      false,
     );
 
     const eraseCurve = await AssetManager.loadImage(
@@ -1081,7 +1113,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const height = 250;
 
     const model = new Model();
-    model.addPlane(51, width, depth);
+    model.addPlane(50, width, depth);
     MeshManager.addMesh(model, 'terrain' + newEntity);
 
     this.ecs.addComponent<Name>(newEntity, new Name('Terrain ' + newEntity));
@@ -1132,26 +1164,37 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     ArrayManager.createPositions('flowerId' + newEntity, 1000 * 3);
     this.ecs.addComponent<Surface>(newEntity, new Surface());
     const mesh = MeshManager.addMesh(model, 'terrain' + newEntity);
-    const material = new RenderMaterial('terrain' + newEntity);
     if (!splatmap) throw new Error('Could not get splatmap');
     const coords = ArrayManager.createCoords(
       splatmap.splatmapId,
       splatmap.size,
     );
-    TextureManager.addTexture(
+
+    const texture = new Texture(
       splatmap.splatmapId,
+      coords,
+      Target.TEXTURE_2D,
       size,
       size,
       'u_splatmap',
-      coords,
       false,
+      ['splatmap'],
     );
+    TextureManager.addTexture(texture);
+    TextureManager.bindTexture(texture);
 
     const textureIds: string[] = [splatmap.splatmapId, 'brushes', 'terrain'];
     this.ecs.addComponent<MeshRenderer>(
       newEntity,
-      new MeshRenderer('terrain' + newEntity, textureIds, material, 'splatmap'),
+      new MeshRenderer(
+        'terrain' + newEntity,
+        textureIds,
+        'terrain' + newEntity,
+        'splatmap',
+      ),
     );
+    const material = new RenderMaterial('terrain' + newEntity);
+    MaterialManager.add(material);
 
     //Grass
     const grassShader = await ShaderManager.load(
@@ -1269,10 +1312,9 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     this.ecs.addComponent<Transform3D>(entity, new Transform3D(0, 0, 0));
     this.ecs.addComponent<Light>(entity, new Light());
     MeshManager.addMesh(model, 'light');
-    const material = new RenderMaterial('light' + entity);
     this.ecs.addComponent<MeshRenderer>(
       entity,
-      new MeshRenderer('light', [], material, 'basic'),
+      new MeshRenderer('light', [], 'light' + entity, 'basic'),
     );
   }
 
@@ -1290,10 +1332,9 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     this.ecs.addComponent<AnimatedTexture>(entity, new AnimatedTexture());
     this.ecs.addComponent<Water>(entity, new Water());
     this.ecs.addComponent<Surface>(entity, new Surface());
-    const material = new RenderMaterial('water' + entity);
     this.ecs.addComponent<MeshRenderer>(
       entity,
-      new MeshRenderer('water', ['water'], material, 'water'),
+      new MeshRenderer('water', ['water'], 'water' + entity, 'water'),
     );
   }
 
@@ -1490,8 +1531,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const scene = await SceneManager.saveScene(this.ecs);
     const formData = new FormData();
 
-    console.log(scene);
-
     const sceneData = {
       entities: scene.entities,
     };
@@ -1503,6 +1542,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
 
     for (const [path, blob] of scene.files) {
+      console.log(path);
       formData.append('files', blob, path);
     }
 
@@ -1514,9 +1554,20 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       });
   }
 
-  //in work progress...
-  async loadScene($event: Event) {
-    //const scene = SceneManager.loadScene($event);
+  //work progress...
+  async loadScene() {
+    const response = await fetch('http://localhost:5217/api/scenes/Map1');
+    if (!response.ok) throw new Error('Could not load scene paths');
+    const paths = (await response.json()) as string[];
+
+    for (const path of paths) {
+      const response = await fetch(
+        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(path)}`,
+      );
+
+      const data = await response.blob();
+      console.log(path, data);
+    }
   }
 
   //Load mehs from html input event
@@ -1651,25 +1702,35 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     //Add new render material per particle emitter
     const image = AssetManager.getAsset('circle.png');
     if (!image) throw new Error('Could not get Asset');
-    TextureManager.addTextureArray(
+    const textureArray = new Texture(
       'particleTextures' + entity,
-      'u_textures',
       [image],
+      Target.TEXTURE_2D_ARRAY,
+      image.width,
+      image.height,
+      'u_textures',
       true,
+      [image.src],
     );
+    TextureManager.addTexture(textureArray);
+    TextureManager.bindTexture(textureArray);
     const size = 128;
     const rgba = 4;
     const imageData = new Uint8ClampedArray(size * rgba);
-    TextureManager.addTexture(
+    const texture = new Texture(
       'particleTexture' + entity,
+      imageData,
+      Target.TEXTURE_2D,
       size,
       size,
       'u_texture',
-      imageData,
       false,
+      ['particleEmitter'],
     );
+    TextureManager.addTexture(texture);
+    TextureManager.bindTexture(texture);
     const material = new RenderMaterial('material' + entity);
-    MaterialManager.add('material' + entity, material);
+    MaterialManager.add(material);
   }
 
   changeParticleShader(shaderId: string) {

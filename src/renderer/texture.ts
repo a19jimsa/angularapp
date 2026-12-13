@@ -13,7 +13,7 @@ export class Texture {
     | HTMLImageElement[]
     | Uint8ClampedArray
     | null;
-  private glTexture?: WebGLTexture;
+  private glTexture?: WebGLTexture | null;
   private target: number; // WebGL constant
   private width: number;
   private height: number;
@@ -81,6 +81,10 @@ export class Texture {
     this.paths = paths;
   }
 
+  public get Repeat() {
+    return this.repeat;
+  }
+
   public bindCubemap() {
     const images = this.imageData as HTMLImageElement[];
     const gl = Renderer.getGL;
@@ -135,6 +139,9 @@ export class Texture {
         gl.UNSIGNED_BYTE, // Datatyp (Uint8Array)
         this.imageData,
       );
+    } else if (this.imageData instanceof Array) {
+      this.bind2DArrayTexture(this.imageData);
+      return;
     } else {
       gl.texImage2D(
         gl.TEXTURE_2D,
@@ -162,17 +169,16 @@ export class Texture {
       gl.generateMipmap(gl.TEXTURE_2D);
     }
     gl.bindTexture(gl.TEXTURE_2D, null);
-    return this;
   }
 
   public bind2DArrayTexture(images: HTMLImageElement[]) {
     const gl = Renderer.getGL;
     const tex0 = images[0];
-    this.glTexture = gl.createTexture();
-    gl.bindTexture(this.target, this.glTexture);
     const width = tex0.width;
     const height = tex0.height;
     const layers = images.length;
+    this.glTexture = gl.createTexture();
+    gl.bindTexture(this.target, this.glTexture);
 
     gl.texImage3D(
       this.target,
@@ -186,8 +192,6 @@ export class Texture {
       gl.UNSIGNED_BYTE,
       null,
     );
-
-    console.log(images);
 
     images.forEach((tex, i) => {
       gl.texSubImage3D(
@@ -220,7 +224,6 @@ export class Texture {
     }
     gl.generateMipmap(this.target);
     gl.bindTexture(this.target, null);
-    return this;
   }
 
   public updateTexture(data: Uint8ClampedArray | HTMLImageElement) {

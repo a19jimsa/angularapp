@@ -38,6 +38,9 @@ export class Shader {
     texture: WebGLTexture,
     target: number,
   ) {
+    console.log(slot);
+    console.log(target);
+    console.log(texture);
     const gl = Renderer.getGL;
     const location = this.getUniformLocation(uniformName);
     gl.activeTexture(gl.TEXTURE0 + slot);

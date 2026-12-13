@@ -27,7 +27,7 @@
                 #meshInput
                 hidden
                 accept=".json"
-                (change)="loadScene($event)"
+                (change)="loadScene()"
               />
               <button mat-menu-item (click)="meshInput.click()">
                 <mat-icon>folder_open</mat-icon>
@@ -243,8 +243,8 @@
                       </button>
                     </div>
                   </div>
-                  <div class="row">
-                    <mat-form-field class="col-12">
+                  <!-- <div class="row">
+                   <mat-form-field class="col-12">
                       <mat-label>Blend</mat-label>
                       <mat-select [(ngModel)]="meshRenderer.material.blendMode">
                         @for (blendMode of blendModes; track blendMode) {
@@ -265,7 +265,7 @@
                         <mat-option [value]="false"> false </mat-option>
                       </mat-select>
                     </mat-form-field>
-                  </div>
+                  </div> -->
                   <div class="row">
                     <mat-label>Textures</mat-label>
                     <div

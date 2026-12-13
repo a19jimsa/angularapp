@@ -4,9 +4,8 @@ export class TextureManager extends Manager {
   private static textures = new Map<string, Texture>();
   public static dirty = false;
 
-  public static bindTexture(name: string, texture: Texture) {
-    texture.bindTexture();
-    this.textures.set(name, texture);
+  public static addTexture(texture: Texture) {
+    this.textures.set(texture.Name, texture);
   }
 
   public static async loadImages(paths: string[]) {
@@ -18,91 +17,16 @@ export class TextureManager extends Manager {
     return images;
   }
 
-  public static addTextureArray(
-    name: string,
-    uniformName: string,
-    images: HTMLImageElement[],
-    repeat: boolean,
-  ) {
-    const paths = images.map((image) => image.src);
-    const texture = new Texture(
-      name,
-      images,
-      Target.TEXTURE_2D_ARRAY,
-      images[0].height,
-      images[0].width,
-      uniformName,
-      repeat,
-      paths,
-    );
-    texture.bind2DArrayTexture(images);
-    this.textures.set(name, texture);
-    this.dirty = true;
-    return texture;
-  }
-
-  public static addCubeMap(
-    name: string,
-    uniformName: string,
-    images: HTMLImageElement[],
-    paths: string[],
-  ) {
-    const texture = new Texture(
-      name,
-      images,
-      Target.TEXTURE_CUBE_MAP,
-      images[0].width,
-      images[0].height,
-      uniformName,
-      false,
-      paths,
-    );
-    texture.bindCubemap();
-    this.textures.set(name, texture);
-    this.dirty = true;
-    return texture;
-  }
-
-  public static addTexture(
-    name: string,
-    width: number,
-    height: number,
-    uniformName: string,
-    image: HTMLImageElement | Uint8ClampedArray | null,
-    repeat: boolean,
-  ) {
-    const paths = new Array();
-    if (image instanceof HTMLImageElement) {
-      paths.push(image.src);
-      const texture = new Texture(
-        name,
-        image,
-        Target.TEXTURE_2D,
-        image.width,
-        image.height,
-        uniformName,
-        repeat,
-        paths,
-      );
+  public static bindTexture(texture: Texture) {
+    if (texture.Target === Target.TEXTURE_CUBE_MAP) {
+      texture.bindCubemap();
+    } else {
       texture.bindTexture();
-      this.textures.set(name, texture);
-      this.dirty = true;
-      return texture;
     }
-    const texture = new Texture(
-      name,
-      image,
-      Target.TEXTURE_2D,
-      width,
-      height,
-      uniformName,
-      repeat,
-      paths,
-    );
-    texture.bindTexture();
-    this.textures.set(name, texture);
-    this.dirty = true;
-    return texture;
+  }
+
+  public static bindCubemap(texture: Texture) {
+    texture.bindCubemap();
   }
 
   static async loadImage(path: string): Promise<HTMLImageElement> {

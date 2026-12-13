@@ -2,6 +2,7 @@ import { Entity } from 'src/app/entity';
 import { Component } from 'src/components/component';
 import { Ecs } from 'src/core/ecs';
 import { ParticleEmitter } from 'src/particles/particle-emitter';
+import { Texture } from 'src/renderer/texture';
 import { ArrayManager } from 'src/resource-manager/array-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
@@ -15,6 +16,14 @@ interface SavedScene {
 interface SavedEntity {
   id: Entity;
   components: any[];
+}
+
+interface TextureFile {
+  Name: string;
+  UniformName: string;
+  Repeat: boolean;
+  Target: number;
+  Paths: string[];
 }
 
 export class SceneManager {
@@ -33,14 +42,35 @@ export class SceneManager {
         await this.saveMeshFile(scene, component);
         await this.saveInstance(scene, component);
         await this.saveShaders(scene, component);
-        await this.saveTextures(scene, component);
         await this.saveEffects(scene, component);
+        this.saveTexturePaths(scene, component);
         const savedComponent = this.saveComponent(component);
         savedEntity.components.push(savedComponent);
       }
       scene.entities.push(savedEntity);
     }
     return scene;
+  }
+
+  static loadTextures(file: TextureFile, data: HTMLImageElement) {
+    const texture = new Texture(
+      file.Name,
+      data,
+      file.Target,
+      data.width,
+      data.height,
+      file.UniformName,
+      file.Repeat,
+      file.Paths,
+    );
+    TextureManager.addTexture(texture);
+  }
+
+  static bindTextures() {
+    const textures = TextureManager.getTextures();
+    for (const [string, texture] of textures) {
+      TextureManager.bindTexture(texture);
+    }
   }
 
   static async saveShaders(scene: SavedScene, component: Component) {
@@ -81,22 +111,51 @@ export class SceneManager {
       const texture = TextureManager.getTexture(value);
       if (!texture) continue;
       const coords = texture.ImageData;
-      console.log(texture);
       if (coords === null) continue;
       if (coords instanceof Uint8ClampedArray) {
         const blob = await this.convertCoordsToImage(coords);
-        scene.files.set('Textures/' + value + '/' + value + '.png', blob);
+        scene.files.set('Textures/splatmap/' + value + '.png', blob);
       } else if (coords instanceof HTMLImageElement) {
         console.log(coords);
         const blob = await this.imageToBlob(coords);
-        scene.files.set('Textures/' + value + '/' + value + '.png', blob);
+        scene.files.set('Textures' + texture.Paths[0], blob);
       } else if (coords instanceof Array) {
         for (let i = 0; i < texture.Paths.length; i++) {
           const blob = await this.imageToBlob(coords[i]);
-          scene.files.set('Textures/' + value + '/' + value + i + '.png', blob);
+          scene.files.set('TextureArrays' + texture.Paths[i], blob);
         }
       }
     }
+  }
+
+  static saveTexturePaths(scene: SavedScene, component: Component) {
+    const textures = TextureManager.getTextures();
+    const textureArray = [];
+    for (const [string, texture] of textures) {
+      const textureFile: TextureFile = {
+        Name: texture.Name,
+        UniformName: texture.UniformName,
+        Paths: texture.Paths,
+        Target: texture.Target,
+        Repeat: texture.Repeat,
+      };
+      textureArray.push(textureFile);
+    }
+    const blob = new Blob([JSON.stringify(textureArray)], {
+      type: 'application/json',
+    });
+    scene.files.set('textures.json', blob);
+  }
+
+  private static createTextureFile(texture: Texture) {
+    const textureFile = {
+      Name: texture.Name,
+      UniformName: texture.UniformName,
+      Paths: texture.Paths,
+    };
+    return new Blob([JSON.stringify(textureFile)], {
+      type: 'application/json',
+    });
   }
 
   static saveComponent(component: Component) {

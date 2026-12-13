@@ -25,7 +25,7 @@ import { TrailRenderer } from 'src/components/trail-renderer';
 import { Tree } from 'src/components/tree';
 import { MeshRenderer } from 'src/components/mesh-renderer';
 import { MaterialManager } from 'src/resource-manager/material-manager';
-import { Texture } from 'src/renderer/texture';
+import { Target, Texture } from 'src/renderer/texture';
 import { ArrayManager } from 'src/resource-manager/array-manager';
 
 export class RenderSystem {
@@ -57,12 +57,18 @@ export class RenderSystem {
       '/assets/textures/skybox/back.bmp',
     );
 
-    const texture = TextureManager.addCubeMap(
+    const texture = new Texture(
       'skybox',
-      'u_skybox',
       [top, right, left, bottom, front, back],
+      Target.TEXTURE_CUBE_MAP,
+      top.width,
+      top.height,
+      'u_skybox',
+      false,
       [top.src, right.src, left.src, bottom.src, front.src, back.src],
     );
+    TextureManager.addTexture(texture);
+    TextureManager.bindCubemap(texture);
 
     const bufferLayout = new BufferLayout();
     bufferLayout.add(
@@ -198,7 +204,6 @@ export class RenderSystem {
           this.updateNormals(mesh);
           meshRenderer.dirty = false;
         }
-        const material = meshRenderer.material;
         if (splatmap) {
           const texture = TextureManager.getTexture(splatmap.splatmapId);
           if (!texture)
@@ -333,12 +338,8 @@ export class RenderSystem {
           continue;
         }
         const positions = ArrayManager.getInstances(grass.instanceId);
-        Renderer.drawInstancing(
-          mesh,
-          meshRenderer.material,
-          positions,
-          grass.amount,
-        );
+        const material = MaterialManager.get(meshRenderer.materialId);
+        Renderer.drawInstancing(mesh, material, positions, grass.amount);
         shader.unbind();
       }
       if (tree && terrain) {
@@ -374,12 +375,8 @@ export class RenderSystem {
           break;
         }
         const treePositions = ArrayManager.getInstances(tree.positionsId);
-        Renderer.drawInstancing(
-          mesh,
-          meshRenderer.material,
-          treePositions,
-          tree.amount,
-        );
+        const material = MaterialManager.get(meshRenderer.materialId);
+        Renderer.drawInstancing(mesh, material, treePositions, tree.amount);
         shader.unbind();
       }
 
