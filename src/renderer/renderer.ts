@@ -2,7 +2,7 @@ import { PerspectiveCamera } from './perspective-camera';
 import { VertexArray } from './vertex-array';
 import { OrtographicCamera } from './orthographic-camera';
 import { BlendMode, Material } from './material';
-import { Texture } from './texture';
+import { Target, Texture } from './texture';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { mat4 } from 'gl-matrix';
 
@@ -12,6 +12,7 @@ export class Renderer {
   private static camera: PerspectiveCamera;
   private static readonly positionPixel = new Float32Array(4);
   private static readonly uvPixel = new Float32Array(4);
+  private static framebuffer: Texture;
 
   static create(canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
     const gl = canvas.getContext('webgl2');
@@ -20,6 +21,17 @@ export class Renderer {
     Renderer.canvas = canvas;
     this.camera = camera;
     Renderer.setupGL();
+    this.framebuffer = new Texture(
+      'framebuffer',
+      null,
+      Target.TEXTURE_2D,
+      Renderer.getWidth(),
+      Renderer.getHeight(),
+      'u_framebuffer',
+      false,
+      [],
+    );
+    this.framebuffer.createFramebuffer();
   }
 
   public static getHeight() {
@@ -42,19 +54,19 @@ export class Renderer {
   public static drawInstancing(
     mesh: VertexArray,
     material: Material,
-    instanceData: Float32Array,
+    instanceData: Float32Array | Uint8ClampedArray,
     count: number,
   ) {
     const gl = Renderer.getGL;
     mesh.bind();
-    const instanceBuffer = mesh.instanceBuffer;
+    const instanceBuffer = mesh.instanceBuffer.buffer;
     if (!instanceBuffer)
       throw new Error('Could not get instance buffer ' + instanceBuffer);
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferSubData(
       gl.ARRAY_BUFFER,
       0,
-      instanceData.subarray(0, count * mesh.bufferLayout.amount),
+      instanceData.subarray(0, count * mesh.instanceBufferLayout.amount),
     );
     //Must be true on 3d mesh otherwise, back vertex draws over closer.
     gl.depthMask(material.depthWrite);
@@ -176,11 +188,10 @@ export class Renderer {
     mouseX: number,
     mouseY: number,
     mesh: VertexArray,
-    texture: Texture,
     matrix: mat4,
   ) {
     const gl = Renderer.getGL;
-    const frameBuffer = texture.FrameBuffer;
+    const frameBuffer = this.framebuffer.WebGlFramebuffer;
     if (!frameBuffer) throw new Error('Framebuffer is null');
 
     // Bind picking-framebuffer

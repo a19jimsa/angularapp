@@ -123,19 +123,13 @@ export class IndexBuffer {
 
 export class InstanceBuffer {
   buffer: WebGLBuffer | null;
-  amount: number;
 
-  constructor(amount: number) {
+  constructor() {
     const gl = Renderer.getGL;
     this.buffer = gl.createBuffer();
-    this.amount = amount;
   }
 
-  getAmount(): number {
-    return this.amount;
-  }
-
-  static create(amount: number): InstanceBuffer {
-    return new InstanceBuffer(amount);
+  static create(): InstanceBuffer {
+    return new InstanceBuffer();
   }
 }

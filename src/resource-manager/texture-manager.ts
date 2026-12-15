@@ -6,6 +6,35 @@ export class TextureManager extends Manager {
 
   public static addTexture(texture: Texture) {
     this.textures.set(texture.Name, texture);
+    console.log('Added texture ' + texture.Name);
+  }
+
+  public static addImage(texture: Texture, image: HTMLImageElement) {
+    if (
+      (texture.ImageData === null &&
+        texture.Target === Target.TEXTURE_2D_ARRAY) ||
+      texture.Target === Target.TEXTURE_CUBE_MAP
+    ) {
+      texture.ImageData = new Array();
+      texture.ImageData.push(image);
+      return;
+    } else if (
+      texture.ImageData === null &&
+      texture.Target === Target.TEXTURE_2D
+    ) {
+      texture.ImageData = image;
+      return;
+    }
+    if (
+      texture.Target === Target.TEXTURE_2D_ARRAY ||
+      texture.Target === Target.TEXTURE_CUBE_MAP
+    ) {
+      const images = texture.ImageData as HTMLImageElement[];
+      images.push(image);
+      return;
+    } else {
+      texture.ImageData = image;
+    }
   }
 
   public static async loadImages(paths: string[]) {
@@ -20,6 +49,8 @@ export class TextureManager extends Manager {
   public static bindTexture(texture: Texture) {
     if (texture.Target === Target.TEXTURE_CUBE_MAP) {
       texture.bindCubemap();
+    } else if (texture.Target === Target.TEXTURE_2D_ARRAY) {
+      texture.bind2DArrayTexture();
     } else {
       texture.bindTexture();
     }
@@ -41,6 +72,10 @@ export class TextureManager extends Manager {
     });
   }
 
+  public static bindFramebuffer(texture: Texture) {
+    texture.createFramebuffer();
+  }
+
   static getNames() {
     return this.textures.keys();
   }
@@ -53,5 +88,9 @@ export class TextureManager extends Manager {
     const texture = this.textures.get(name);
     if (!texture) return null;
     return texture;
+  }
+
+  static clear() {
+    this.textures.clear();
   }
 }

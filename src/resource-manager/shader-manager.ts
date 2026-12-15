@@ -19,7 +19,7 @@ export class ShaderManager extends Manager {
       throw new Error('Cannot create shader from url');
     const program = this.createProgram(vertexShader, fragmentShader);
     if (program) {
-      const shader = new Shader(program, [vertexUrl, fragmentUrl]);
+      const shader = new Shader(program, vertexUrl, fragmentUrl);
       this.shaders.set(key, shader);
       console.log('Added shader ' + key);
       return shader;
@@ -70,6 +70,10 @@ export class ShaderManager extends Manager {
 
   public static getShader(key: string): Shader | undefined {
     return this.shaders.get(key);
+  }
+
+  public static getShaders() {
+    return this.shaders;
   }
 
   public static restore() {

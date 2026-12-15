@@ -143,7 +143,7 @@ export class RenderSystem {
     mat4.multiply(perspectiveMatrix, this.camera.getProjectionMatrix(), matrix);
     skyboxShader.setUniformMat4('u_matrix', perspectiveMatrix);
     const texture = TextureManager.getTexture('skybox');
-    if (!texture) throw new Error('Could not get texture ' + texture);
+    if (!texture) return;
     skyboxShader.setUniform(
       0,
       texture.UniformName,
@@ -206,11 +206,9 @@ export class RenderSystem {
         }
         if (splatmap) {
           const texture = TextureManager.getTexture(splatmap.splatmapId);
-          if (!texture)
-            throw new Error('Could not get texture of ' + splatmap.splatmapId);
-          const coords = ArrayManager.getCoords(splatmap.splatmapId);
+          if (!texture) break;
           if (splatmap.dirty) {
-            texture.updateTexture(coords);
+            texture.updateTexture(texture.ImageData as Uint8ClampedArray);
             splatmap.dirty = false;
           }
         }
@@ -339,7 +337,12 @@ export class RenderSystem {
         }
         const positions = ArrayManager.getInstances(grass.instanceId);
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh, material, positions, grass.amount);
+        Renderer.drawInstancing(
+          mesh,
+          material,
+          positions.instanceData,
+          grass.amount,
+        );
         shader.unbind();
       }
       if (tree && terrain) {
@@ -376,7 +379,12 @@ export class RenderSystem {
         }
         const treePositions = ArrayManager.getInstances(tree.positionsId);
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh, material, treePositions, tree.amount);
+        Renderer.drawInstancing(
+          mesh,
+          material,
+          treePositions.instanceData,
+          tree.amount,
+        );
         shader.unbind();
       }
 

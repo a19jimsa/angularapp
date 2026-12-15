@@ -35,7 +35,7 @@ export class ParticleProp {
     1,
     'u_scaleX',
     false,
-    [],
+    ['particleEmitter/scaleX.bin'],
   );
   scaleCurveY: Texture = new Texture(
     'scaleY',
@@ -45,7 +45,7 @@ export class ParticleProp {
     1,
     'u_scaleY',
     false,
-    [],
+    ['particleEmitter/scaleY.bin'],
   );
   scaleCurveZ: Texture = new Texture(
     'scaleZ',
@@ -55,7 +55,7 @@ export class ParticleProp {
     1,
     'u_scaleZ',
     false,
-    [],
+    ['particleEmitter/scaleZ.bin'],
   );
   opacityCurve: Texture = new Texture(
     'opacityCurve',
@@ -65,7 +65,7 @@ export class ParticleProp {
     1,
     'u_opacityCurve',
     false,
-    [],
+    ['particleEmitter/opacityCurve.bin'],
   );
   colorCurve: Texture = new Texture(
     'colorCurve',
@@ -75,17 +75,17 @@ export class ParticleProp {
     1,
     'u_colorCurve',
     false,
-    [],
+    ['particleEmitter/colorCurve.bin'],
   );
   displacement: Texture = new Texture(
-    'discplacement',
+    'displacement',
     new Uint8ClampedArray(256 * 4).fill(255),
     Target.TEXTURE_2D,
     256,
     1,
     'u_displacement',
     false,
-    [],
+    ['particleEmitter/displacement.bin'],
   );
 
   minRotationX: number = 0;

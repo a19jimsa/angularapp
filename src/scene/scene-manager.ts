@@ -2,11 +2,19 @@ import { Entity } from 'src/app/entity';
 import { Component } from 'src/components/component';
 import { Ecs } from 'src/core/ecs';
 import { ParticleEmitter } from 'src/particles/particle-emitter';
+import { BufferLayout, InstanceBuffer } from 'src/renderer/buffer';
 import { Texture } from 'src/renderer/texture';
 import { ArrayManager } from 'src/resource-manager/array-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
+
+export interface GameObject {
+  textures: string[];
+  shaders: string[];
+  instances: string[];
+  meshes: string[];
+}
 
 interface SavedScene {
   entities: SavedEntity[];
@@ -18,12 +26,47 @@ interface SavedEntity {
   components: any[];
 }
 
-interface TextureFile {
+export interface TextureFile {
   Name: string;
   UniformName: string;
   Repeat: boolean;
   Target: number;
   Paths: string[];
+  Width: number;
+  Height: number;
+}
+
+export interface MeshFile {
+  id: string;
+
+  vertexCount: number;
+  indexCount: number;
+
+  layout: BufferLayout;
+  instanceLayout: BufferLayout;
+}
+
+export interface BufferLayoutFile {
+  location: number;
+  type: string;
+  count: number;
+  offset: number;
+  normalized?: boolean;
+  divisor?: number;
+}
+
+export interface ShaderFile {
+  id: string;
+  vertex: string;
+  fragment: string;
+}
+
+export interface InstanceFile {
+  id: string;
+  path: string;
+  count: number;
+  vertexType: string;
+  stride: number;
 }
 
 export class SceneManager {
@@ -38,17 +81,27 @@ export class SceneManager {
         id: entity,
         components: [],
       };
+      const gameObject: GameObject = {
+        shaders: [],
+        instances: [],
+        textures: [],
+        meshes: [],
+      };
       for (const component of components) {
-        await this.saveMeshFile(scene, component);
-        await this.saveInstance(scene, component);
-        await this.saveShaders(scene, component);
-        await this.saveEffects(scene, component);
-        this.saveTexturePaths(scene, component);
+        await this.saveMeshes(scene, component, gameObject);
+        await this.saveInstances(scene, component, gameObject);
+        await this.saveShaders(scene, component, gameObject);
+        await this.saveEffects(scene, component, gameObject);
         const savedComponent = this.saveComponent(component);
         savedEntity.components.push(savedComponent);
       }
       scene.entities.push(savedEntity);
     }
+    await this.saveTextures(scene);
+    this.saveTextureFiles(scene);
+    this.saveMeshFiles(scene);
+    this.saveShaderFiles(scene);
+    this.saveInstanceFiles(scene);
     return scene;
   }
 
@@ -57,8 +110,8 @@ export class SceneManager {
       file.Name,
       data,
       file.Target,
-      data.width,
-      data.height,
+      file.Width,
+      file.Height,
       file.UniformName,
       file.Repeat,
       file.Paths,
@@ -66,14 +119,11 @@ export class SceneManager {
     TextureManager.addTexture(texture);
   }
 
-  static bindTextures() {
-    const textures = TextureManager.getTextures();
-    for (const [string, texture] of textures) {
-      TextureManager.bindTexture(texture);
-    }
-  }
-
-  static async saveShaders(scene: SavedScene, component: Component) {
+  static async saveShaders(
+    scene: SavedScene,
+    component: Component,
+    gameObject: GameObject,
+  ) {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga värden
       if (typeof value === 'string') {
@@ -82,8 +132,8 @@ export class SceneManager {
         if (!shader) continue;
         console.log(shader);
         const shaders = await ShaderManager.loadShader(
-          shader.paths[0],
-          shader.paths[1],
+          shader.vertex,
+          shader.fragment,
         );
         const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
         const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
@@ -93,7 +143,30 @@ export class SceneManager {
     }
   }
 
-  static async saveEffects(scene: SavedScene, component: Component) {
+  static async saveInstances(
+    scene: SavedScene,
+    component: Component,
+    gameObject: GameObject,
+  ) {
+    for (const [key, value] of Object.entries(component)) {
+      try {
+        console.log(key, value);
+        const instance = ArrayManager.getInstances(value);
+        const buffer = new ArrayBuffer(instance.instanceData.byteLength);
+        new instance.type(buffer).set(instance.instanceData);
+        const blob = new Blob([buffer], {
+          type: 'application/octet-stream',
+        });
+        scene.files.set(instance.path + '.bin', blob);
+      } catch (error) {}
+    }
+  }
+
+  static async saveEffects(
+    scene: SavedScene,
+    component: Component,
+    gameObject: GameObject,
+  ) {
     if (component instanceof ParticleEmitter) {
       const particleProp = component.particleProp;
       const blob = new Blob([JSON.stringify(particleProp)], {
@@ -103,41 +176,45 @@ export class SceneManager {
     }
   }
 
-  static async saveTextures(scene: SavedScene, component: Component) {
-    // Save texture as blob
-    for (const [key, value] of Object.entries(component)) {
-      if (typeof value !== 'string') continue;
-      console.log(value);
-      const texture = TextureManager.getTexture(value);
+  static async saveTextures(scene: SavedScene) {
+    // Save texture as blobs
+    const textures = TextureManager.getTextures();
+    for (const [string, texture] of textures) {
       if (!texture) continue;
       const coords = texture.ImageData;
       if (coords === null) continue;
       if (coords instanceof Uint8ClampedArray) {
-        const blob = await this.convertCoordsToImage(coords);
-        scene.files.set('Textures/splatmap/' + value + '.png', blob);
+        const buffer = new ArrayBuffer(coords.byteLength);
+        new Uint8ClampedArray(buffer).set(coords);
+        const blob = new Blob([buffer], {
+          type: 'application/octet-stream',
+        });
+        scene.files.set(texture.Paths[0], blob);
       } else if (coords instanceof HTMLImageElement) {
         console.log(coords);
         const blob = await this.imageToBlob(coords);
-        scene.files.set('Textures' + texture.Paths[0], blob);
+        scene.files.set(texture.Paths[0], blob);
       } else if (coords instanceof Array) {
         for (let i = 0; i < texture.Paths.length; i++) {
           const blob = await this.imageToBlob(coords[i]);
-          scene.files.set('TextureArrays' + texture.Paths[i], blob);
+          scene.files.set(texture.Paths[i], blob);
         }
       }
     }
   }
 
-  static saveTexturePaths(scene: SavedScene, component: Component) {
+  static saveTextureFiles(scene: SavedScene) {
     const textures = TextureManager.getTextures();
-    const textureArray = [];
+    const textureArray: TextureFile[] = [];
     for (const [string, texture] of textures) {
       const textureFile: TextureFile = {
         Name: texture.Name,
         UniformName: texture.UniformName,
-        Paths: texture.Paths,
         Target: texture.Target,
         Repeat: texture.Repeat,
+        Paths: texture.Paths,
+        Width: texture.Width,
+        Height: texture.Height,
       };
       textureArray.push(textureFile);
     }
@@ -147,15 +224,59 @@ export class SceneManager {
     scene.files.set('textures.json', blob);
   }
 
-  private static createTextureFile(texture: Texture) {
-    const textureFile = {
-      Name: texture.Name,
-      UniformName: texture.UniformName,
-      Paths: texture.Paths,
-    };
-    return new Blob([JSON.stringify(textureFile)], {
+  static saveMeshFiles(scene: SavedScene) {
+    const meshes = MeshManager.getAllMesh();
+    const meshesArray: MeshFile[] = [];
+    for (const [name, mesh] of meshes) {
+      const meshFile: MeshFile = {
+        id: name,
+        vertexCount: mesh.vertexBuffer.vertices.length,
+        indexCount: mesh.indexBuffer.getCount(),
+        layout: mesh.bufferLayout,
+        instanceLayout: mesh.instanceBufferLayout,
+      };
+      meshesArray.push(meshFile);
+    }
+    const blob = new Blob([JSON.stringify(meshesArray)], {
       type: 'application/json',
     });
+    scene.files.set('meshes.json', blob);
+  }
+
+  static saveShaderFiles(scene: SavedScene) {
+    const shaders = ShaderManager.getShaders();
+    const shaderArray: ShaderFile[] = [];
+    for (const [name, shader] of shaders) {
+      const shaderFile: ShaderFile = {
+        id: name,
+        vertex: shader.vertex,
+        fragment: shader.fragment,
+      };
+      shaderArray.push(shaderFile);
+    }
+    const blob = new Blob([JSON.stringify(shaderArray)], {
+      type: 'application/json',
+    });
+    scene.files.set('shaders.json', blob);
+  }
+
+  static saveInstanceFiles(scene: SavedScene) {
+    const instances = ArrayManager.arrays;
+    const instanceArray: InstanceFile[] = [];
+    for (const [name, instance] of instances) {
+      const instanceFile: InstanceFile = {
+        id: name,
+        path: instance.path,
+        vertexType: instance.type.name,
+        count: instance.count,
+        stride: instance.stride,
+      };
+      instanceArray.push(instanceFile);
+    }
+    const blob = new Blob([JSON.stringify(instanceArray)], {
+      type: 'application/json',
+    });
+    scene.files.set('instances.json', blob);
   }
 
   static saveComponent(component: Component) {
@@ -174,28 +295,17 @@ export class SceneManager {
     return result;
   }
 
-  static async saveMeshFile(scene: SavedScene, component: Component) {
+  static async saveMeshes(
+    scene: SavedScene,
+    component: Component,
+    gameObject: GameObject,
+  ) {
     for (const [key, value] of Object.entries(component)) {
       // Spara vanliga filer
       const meshes = this.saveMesh(value);
       if (meshes) {
         scene.files.set('Meshes/' + meshes.path + '.bin', meshes.blob);
       }
-    }
-  }
-
-  static async saveInstance(scene: SavedScene, component: Component) {
-    for (const [key, value] of Object.entries(component)) {
-      try {
-        console.log(key, value);
-        const instances = ArrayManager.getInstances(value);
-        const buffer = new ArrayBuffer(instances.byteLength);
-        new Float32Array(buffer).set(instances);
-        const blob = new Blob([buffer], {
-          type: 'application/octet-stream',
-        });
-        scene.files.set('Instances/' + value + '/' + value + '.bin', blob);
-      } catch (error) {}
     }
   }
 
@@ -218,18 +328,21 @@ export class SceneManager {
     });
   }
 
-  static async convertCoordsToImage(coords: Uint8ClampedArray): Promise<Blob> {
+  static async convertCoordsToImage(
+    coords: Uint8ClampedArray,
+    width: number,
+    height: number,
+  ): Promise<Blob> {
     const canvas = document.createElement('canvas');
-    const size = Math.sqrt(coords.length / 4);
 
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = width;
+    canvas.height = height;
 
     const ctx = canvas.getContext('2d');
 
-    if (!ctx) throw Error('Coudl not get ctx');
+    if (!ctx) throw Error('Could not get ctx');
 
-    const imgData = ctx.createImageData(size, size);
+    const imgData = ctx.createImageData(width, height);
 
     imgData.data.set(coords);
 
@@ -246,7 +359,9 @@ export class SceneManager {
     });
   }
 
-  static convertImageToCoords(path: string): Promise<Uint8ClampedArray> {
+  static convertImageToCoords(
+    image: HTMLImageElement,
+  ): Promise<Uint8ClampedArray> {
     return new Promise((resolve) => {
       const img = new Image();
 
@@ -270,7 +385,7 @@ export class SceneManager {
         resolve(coords);
       };
       //Really important
-      img.src = path;
+      img.src = image.src;
     });
   }
 

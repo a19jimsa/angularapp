@@ -64,7 +64,7 @@ import { Grass } from 'src/components/grass';
 import { CommandManager } from 'src/resource-manager/command-manager';
 import { BatchRenderable } from 'src/components/batch-renderable';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { SceneManager } from 'src/scene/scene-manager';
+import { SceneManager, TextureFile } from 'src/scene/scene-manager';
 import { HttpClient } from '@angular/common/http';
 import { BrushImage } from 'src/components/brush-image';
 import { BrushImageComponent } from '../brush-image/brush-image.component';
@@ -624,108 +624,108 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
   async loadAllShaders() {
     await ShaderManager.load(
       'batch',
-      '../assets/shaders/batch2d_vertex.txt',
-      '../assets/shaders/batch2d_fragment.txt',
+      'assets/shaders/batch2d_vertex.txt',
+      'assets/shaders/batch2d_fragment.txt',
     );
 
     await ShaderManager.load(
       'skybox',
-      '../assets/shaders/skybox_vertex.txt',
-      '../assets/shaders/skybox_fragment.txt',
+      'assets/shaders/skybox_vertex.txt',
+      'assets/shaders/skybox_fragment.txt',
     );
     await ShaderManager.load(
       'basic',
-      '../assets/shaders/basic_vertex.txt',
-      '../assets/shaders/basic_fragment.txt',
+      'assets/shaders/basic_vertex.txt',
+      'assets/shaders/basic_fragment.txt',
     );
     await ShaderManager.load(
       'splatmap',
-      '../assets/shaders/image_vertex.txt',
-      '../assets/shaders/image_fragment.txt',
+      'assets/shaders/image_vertex.txt',
+      'assets/shaders/image_fragment.txt',
     );
     await ShaderManager.load(
       'water',
-      '../assets/shaders/water_vertex.txt',
-      '../assets/shaders/water_fragment.txt',
+      'assets/shaders/water_vertex.txt',
+      'assets/shaders/water_fragment.txt',
     );
     await ShaderManager.load(
       'debug',
-      '../assets/shaders/debug_vertex.txt',
-      '../assets/shaders/debug_fragment.txt',
+      'assets/shaders/debug_vertex.txt',
+      'assets/shaders/debug_fragment.txt',
     );
     await ShaderManager.load(
       'fire',
-      '../assets/shaders/fire_vertex.txt',
-      '../assets/shaders/fire_fragment.txt',
+      'assets/shaders/fire_vertex.txt',
+      'assets/shaders/fire_fragment.txt',
     );
     await ShaderManager.load(
       'heal',
-      '../assets/shaders/heal_vertex.txt',
-      '../assets/shaders/heal_fragment.txt',
+      'assets/shaders/heal_vertex.txt',
+      'assets/shaders/heal_fragment.txt',
     );
     await ShaderManager.load(
       'lightning',
-      '../assets/shaders/lightning_vertex.txt',
-      '../assets/shaders/lightning_fragment.txt',
+      'assets/shaders/lightning_vertex.txt',
+      'assets/shaders/lightning_fragment.txt',
     );
     await ShaderManager.load(
       'portal',
-      '../assets/shaders/portal_vertex.txt',
-      '../assets/shaders/portal_fragment.txt',
+      'assets/shaders/portal_vertex.txt',
+      'assets/shaders/portal_fragment.txt',
     );
     await ShaderManager.load(
       'tornado',
-      '../assets/shaders/tornado_vertex.txt',
-      '../assets/shaders/tornado_fragment.txt',
+      'assets/shaders/tornado_vertex.txt',
+      'assets/shaders/tornado_fragment.txt',
     );
     await ShaderManager.load(
       'aura',
-      '../assets/shaders/aura_vertex.txt',
-      '../assets/shaders/aura_fragment.txt',
+      'assets/shaders/aura_vertex.txt',
+      'assets/shaders/aura_fragment.txt',
     );
     await ShaderManager.load(
       'vfx',
-      '../assets/shaders/vfx_vertex.txt',
-      '../assets/shaders/vfx_fragment.txt',
+      'assets/shaders/vfx_vertex.txt',
+      'assets/shaders/vfx_fragment.txt',
     );
     await ShaderManager.load(
       'fire_vfx',
-      '../assets/shaders/fire_vfx_vertex.txt',
-      '../assets/shaders/fire_vfx_fragment.txt',
+      'assets/shaders/fire_vfx_vertex.txt',
+      'assets/shaders/fire_vfx_fragment.txt',
     );
     await ShaderManager.load(
       'beam',
-      '../assets/shaders/beam_vertex.txt',
-      '../assets/shaders/beam_fragment.txt',
+      'assets/shaders/beam_vertex.txt',
+      'assets/shaders/beam_fragment.txt',
     );
 
     await ShaderManager.load(
       'wave',
-      '../assets/shaders/wave_vertex.txt',
-      '../assets/shaders/wave_fragment.txt',
+      'assets/shaders/wave_vertex.txt',
+      'assets/shaders/wave_fragment.txt',
     );
     await ShaderManager.load(
       'wind',
-      '../assets/shaders/wind_vertex.txt',
-      '../assets/shaders/wind_fragment.txt',
+      'assets/shaders/wind_vertex.txt',
+      'assets/shaders/wind_fragment.txt',
     );
 
     await ShaderManager.load(
       'trail',
-      '../assets/shaders/trail_vertex.txt',
-      '../assets/shaders/trail_fragment.txt',
+      'assets/shaders/trail_vertex.txt',
+      'assets/shaders/trail_fragment.txt',
     );
 
     await ShaderManager.load(
       'tree',
-      '../assets/shaders/tree_vertex.txt',
-      '../assets/shaders/tree_fragment.txt',
+      'assets/shaders/tree_vertex.txt',
+      'assets/shaders/tree_fragment.txt',
     );
 
     await ShaderManager.load(
       'framebuffer',
-      '../assets/shaders/framebuffer_vertex.txt',
-      '../assets/shaders/framebuffer_fragment.txt',
+      'assets/shaders/framebuffer_vertex.txt',
+      'assets/shaders/framebuffer_fragment.txt',
     );
   }
 
@@ -909,19 +909,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const sand = await AssetManager.loadImage('assets/textures/sand.jpg');
 
     const mosaik = await AssetManager.loadImage('assets/textures/mosaik.png');
-
-    const framebuffer = new Texture(
-      'framebuffer',
-      null,
-      Target.TEXTURE_2D,
-      Renderer.getWidth(),
-      Renderer.getHeight(),
-      'u_frameBuffer',
-      false,
-      ['frameBuffer'],
-    );
-    framebuffer.createFramebuffer();
-    TextureManager.addTexture(framebuffer);
 
     const terrainTexture = new Texture(
       'terrain',
@@ -1124,22 +1111,25 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
     this.ecs.addComponent<Terrain>(
       newEntity,
-      new Terrain(width, depth, height, size),
+      new Terrain('terrain', width, depth, height, size),
     );
     const splatmap = this.ecs.addComponent<Splatmap>(
       newEntity,
-      new Splatmap('splatmapId' + newEntity, size),
+      new Splatmap('splatmap' + newEntity, size),
     );
     this.ecs.addComponent<BrushImage>(newEntity, new BrushImage());
     const grass = 'grass' + newEntity;
     const grassAmount = 10000;
+    const stride = 3;
     this.ecs.addComponent<Grass>(
       newEntity,
       new Grass(grassAmount, grass, 'grassPositions' + newEntity),
     );
-    const grassPositions = ArrayManager.createPositions(
+    ArrayManager.createInstance(
       'grassPositions' + newEntity,
-      grassAmount * 3,
+      grassAmount,
+      stride,
+      Float32Array,
     );
 
     const tree = this.ecs.addComponent<Tree>(
@@ -1155,35 +1145,38 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     if (!tree) return;
     this.ecs.addComponent<Flower>(
       newEntity,
-      new Flower('flowerId' + newEntity, 1000, 3),
+      new Flower('flowerId' + newEntity, tree.maxAmount, tree.stride),
     );
-    ArrayManager.createPositions(
+    ArrayManager.createInstance(
       tree.positionsId,
-      tree.maxAmount * tree.stride,
+      tree.maxAmount,
+      tree.stride,
+      Float32Array,
     );
-    ArrayManager.createPositions('flowerId' + newEntity, 1000 * 3);
+    ArrayManager.createInstance(
+      'flowerId' + newEntity,
+      tree.maxAmount,
+      tree.stride,
+      Float32Array,
+    );
     this.ecs.addComponent<Surface>(newEntity, new Surface());
     const mesh = MeshManager.addMesh(model, 'terrain' + newEntity);
-    if (!splatmap) throw new Error('Could not get splatmap');
-    const coords = ArrayManager.createCoords(
-      splatmap.splatmapId,
-      splatmap.size,
-    );
 
+    const coords = new Uint8ClampedArray(size * size * 4);
     const texture = new Texture(
-      splatmap.splatmapId,
+      'splatmap' + newEntity,
       coords,
       Target.TEXTURE_2D,
       size,
       size,
       'u_splatmap',
       false,
-      ['splatmap'],
+      ['assets/splatmap/' + 'splatmap' + newEntity + '.bin'],
     );
     TextureManager.addTexture(texture);
     TextureManager.bindTexture(texture);
 
-    const textureIds: string[] = [splatmap.splatmapId, 'brushes', 'terrain'];
+    const textureIds: string[] = ['splatmap' + newEntity, 'brushes', 'terrain'];
     this.ecs.addComponent<MeshRenderer>(
       newEntity,
       new MeshRenderer(
@@ -1199,27 +1192,34 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     //Grass
     const grassShader = await ShaderManager.load(
       'grass',
-      '../assets/shaders/grass_vertex.txt',
-      '../assets/shaders/grass_fragment.txt',
+      'assets/shaders/grass_vertex.txt',
+      'assets/shaders/grass_fragment.txt',
     );
     const grassModel = new Model();
     grassModel.addGrass();
     MeshManager.addMesh(grassModel, 'grass' + newEntity);
-    const instanceBuffer = new BufferLayout();
-    instanceBuffer.add(
+    const grassMesh = MeshManager.getMesh('grass' + newEntity);
+    if (!grassMesh) throw new Error('Could not get grass mesh');
+    grassMesh.instanceBufferLayout.add(
       3,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
       true,
     );
-    MeshManager.addInstanceMesh('grass' + newEntity, instanceBuffer, 10000);
+    MeshManager.addInstanceMesh(
+      'grass' + newEntity,
+      grassMesh.instanceBufferLayout,
+      10000,
+    );
 
     //Tree
     const treeModel = new Model();
     treeModel.addQuad(10, 10);
     MeshManager.addMesh(treeModel, tree.meshId);
-    const instanceTreeBuffer = new BufferLayout();
+    const treeMesh = MeshManager.getMesh(tree.meshId);
+    if (!treeMesh) throw new Error('Could not get tree mesh');
+    const instanceTreeBuffer = treeMesh.instanceBufferLayout;
     instanceTreeBuffer.add(
       3,
       ShaderDataType.GetType(ShaderType.Float),
@@ -1250,8 +1250,9 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     //Flower bufferlayout
     const flowerModel = new Model();
     flowerModel.addQuad(10, 10);
-    MeshManager.addMesh(flowerModel, 'flowers');
-    const flowerInstanceBuffer = new BufferLayout();
+    const flowerMesh = MeshManager.addMesh(flowerModel, 'flowers');
+
+    const flowerInstanceBuffer = flowerMesh.instanceBufferLayout;
     flowerInstanceBuffer.add(
       3,
       ShaderDataType.GetType(ShaderType.Float),
@@ -1554,20 +1555,85 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       });
   }
 
-  //work progress...
   async loadScene() {
+    TextureManager.clear();
     const response = await fetch('http://localhost:5217/api/scenes/Map1');
-    if (!response.ok) throw new Error('Could not load scene paths');
-    const paths = (await response.json()) as string[];
+    if (!response.ok) throw new Error('Could not load scene textures');
+    const textures = (await response.json()) as TextureFile[];
 
-    for (const path of paths) {
-      const response = await fetch(
-        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(path)}`,
-      );
-
-      const data = await response.blob();
-      console.log(path, data);
+    for (const texture of textures) {
+      if (texture.Target === Target.TEXTURE_2D) {
+        const fileResponse = await fetch(
+          `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(texture.Paths[0])}`,
+        );
+        if (!fileResponse.ok) continue;
+        if (texture.Paths[0].includes('.bin')) {
+          console.log(texture.Name);
+          const buffer = await fileResponse.arrayBuffer();
+          console.log(buffer);
+          const coords = new Uint8ClampedArray(buffer);
+          console.log(coords);
+          const newTexture = new Texture(
+            texture.Name,
+            coords,
+            texture.Target,
+            texture.Width,
+            texture.Height,
+            texture.UniformName,
+            texture.Repeat,
+            texture.Paths,
+          );
+          TextureManager.addTexture(newTexture);
+          TextureManager.bindTexture(newTexture);
+        } else if (texture.Paths[0].includes('.png')) {
+          const blob = await fileResponse.blob();
+          const image = new Image();
+          image.src = URL.createObjectURL(blob);
+          await image.decode();
+          const newTexture = new Texture(
+            texture.Name,
+            image,
+            texture.Target,
+            texture.Width,
+            texture.Height,
+            texture.UniformName,
+            texture.Repeat,
+            texture.Paths,
+          );
+          TextureManager.addTexture(newTexture);
+          TextureManager.bindTexture(newTexture);
+        }
+      } else if (
+        texture.Target == Target.TEXTURE_2D_ARRAY ||
+        Target.TEXTURE_CUBE_MAP
+      ) {
+        const images = new Array();
+        for (const path of texture.Paths) {
+          const fileResponse = await fetch(
+            `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(path)}`,
+          );
+          if (!fileResponse.ok) continue;
+          const blob = await fileResponse.blob();
+          const image = new Image();
+          image.src = URL.createObjectURL(blob);
+          await image.decode();
+          images.push(image);
+        }
+        const newTexture = new Texture(
+          texture.Name,
+          images,
+          texture.Target,
+          texture.Width,
+          texture.Height,
+          texture.UniformName,
+          texture.Repeat,
+          texture.Paths,
+        );
+        TextureManager.addTexture(newTexture);
+        TextureManager.bindTexture(newTexture);
+      }
     }
+    console.log('Loaded scene finished!');
   }
 
   //Load mehs from html input event
@@ -1712,11 +1778,12 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       true,
       [image.src],
     );
+
     TextureManager.addTexture(textureArray);
     TextureManager.bindTexture(textureArray);
     const size = 128;
     const rgba = 4;
-    const imageData = new Uint8ClampedArray(size * rgba);
+    const imageData = new Uint8ClampedArray(size * size * rgba);
     const texture = new Texture(
       'particleTexture' + entity,
       imageData,
@@ -1725,7 +1792,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       size,
       'u_texture',
       false,
-      ['particleEmitter'],
+      ['assets/particleTexture.png'],
     );
     TextureManager.addTexture(texture);
     TextureManager.bindTexture(texture);
@@ -1947,7 +2014,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       texture.bindTexture();
     } else if (texture.UniformName === 'u_textures') {
       const images = await TextureManager.loadImages(event.container.data);
-      texture.bind2DArrayTexture(images);
+      texture.bind2DArrayTexture();
     }
   }
 
@@ -1960,7 +2027,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       texture.bindTexture();
     } else if (texture.UniformName === 'u_textures') {
       const images = await TextureManager.loadImages(texture.Paths);
-      texture.bind2DArrayTexture(images);
+      texture.bind2DArrayTexture();
     }
   }
 
@@ -1969,7 +2036,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     texture.Paths = paths;
     if (texture.UniformName === 'u_textures') {
       const images = await TextureManager.loadImages(paths);
-      texture.bind2DArrayTexture(images);
+      texture.bind2DArrayTexture();
     }
   }
 }

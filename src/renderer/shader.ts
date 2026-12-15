@@ -4,10 +4,12 @@ export class Shader {
   //Can not be null then no shader are loaded into program and exection fails.
   //Shader must have program and a layout for buffers.
   program: WebGLProgram;
-  paths: string[];
-  constructor(program: WebGLProgram, paths: string[]) {
+  vertex: string;
+  fragment: string;
+  constructor(program: WebGLProgram, vertex: string, fragment: string) {
     this.program = program;
-    this.paths = paths;
+    this.vertex = vertex;
+    this.fragment = fragment;
   }
 
   //Use program
@@ -38,9 +40,6 @@ export class Shader {
     texture: WebGLTexture,
     target: number,
   ) {
-    console.log(slot);
-    console.log(target);
-    console.log(texture);
     const gl = Renderer.getGL;
     const location = this.getUniformLocation(uniformName);
     gl.activeTexture(gl.TEXTURE0 + slot);

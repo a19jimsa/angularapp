@@ -31,7 +31,7 @@ export class MeshManager {
     if (!vertexArray) return;
     //Add instances * count of values
     const instanceBuffer = new Float32Array(instances * vbl.amount);
-    vertexArray.addInstanceBuffer(vbl, instanceBuffer);
+    vertexArray.addInstanceBuffer(instanceBuffer);
     console.log('Added instance buffer to ' + meshName);
   }
 
@@ -56,7 +56,7 @@ export class MeshManager {
   }
 
   public static getAllMesh() {
-    return Array.from(this.vertexArrays.values());
+    return this.vertexArrays;
   }
 
   public static getMeshNames() {

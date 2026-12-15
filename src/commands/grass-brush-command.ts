@@ -26,9 +26,9 @@ export class GrassBrushCommand extends Command {
     if (!grass) return;
     const positions = ArrayManager.getInstances(grass.instanceId);
     for (const position of this.positions) {
-      positions[position.index + 0] = position.x;
-      positions[position.index + 1] = position.y;
-      positions[position.index + 2] = position.z;
+      positions.instanceData[position.index + 0] = position.x;
+      positions.instanceData[position.index + 1] = position.y;
+      positions.instanceData[position.index + 2] = position.z;
     }
   }
 
@@ -37,9 +37,9 @@ export class GrassBrushCommand extends Command {
     const positions = ArrayManager.getInstances(grass.instanceId);
     if (!grass) return;
     for (const position of this.positions) {
-      positions[position.index + 0] = 0;
-      positions[position.index + 1] = 0;
-      positions[position.index + 2] = 0;
+      positions.instanceData[position.index + 0] = 0;
+      positions.instanceData[position.index + 1] = 0;
+      positions.instanceData[position.index + 2] = 0;
       grass.index -= 3;
       grass.amount--;
     }

@@ -47,15 +47,13 @@ export class BrushSystem {
     mat4.rotateY(modelMatrix, modelMatrix, transform3D.rotation[1]);
     mat4.rotateZ(modelMatrix, modelMatrix, transform3D.rotation[2]);
     mat4.scale(modelMatrix, modelMatrix, transform3D.scale);
-    const texture = TextureManager.getTexture('framebuffer');
-    if (!texture) throw new Error('Could not get texture ' + texture);
     const x = Math.floor(mouse.x);
     const y = 1080 - 1 - Math.floor(mouse.y);
     const mesh = MeshManager.getMesh(meshRenderer.meshId);
     if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
 
     // Rendera samma mesh med picking-shadern
-    const frame = Renderer.drawToFrameBuffer(x, y, mesh, texture, modelMatrix);
+    const frame = Renderer.drawToFrameBuffer(x, y, mesh, modelMatrix);
 
     if (frame === null) {
       const brushImage = ecs.getComponent<BrushImage>(
@@ -93,10 +91,12 @@ export class BrushSystem {
           'Splatmap',
         );
         if (!splatmap) return;
-        const coords = ArrayManager.getCoords(splatmap.splatmapId);
+        const texture = TextureManager.getTexture(splatmap.splatmapId);
+        if (!texture)
+          throw new Error('Could not get texture with ' + splatmap.splatmapId);
         this.paintImage(
           splatmap.size,
-          coords,
+          texture.ImageData as Uint8ClampedArray,
           meshBrush,
           frame.uv.x,
           frame.uv.y,
@@ -271,9 +271,9 @@ export class BrushSystem {
     const flower = ecs.getComponent<Flower>(meshBrush.entity, 'Flower');
     if (!flower) return;
     const positions = ArrayManager.getInstances(flower.instanceId);
-    positions[flower.amount] = position.x;
-    positions[flower.amount + 1] = position.y;
-    positions[flower.amount + 2] = position.z;
+    positions.instanceData[flower.amount] = position.x;
+    positions.instanceData[flower.amount + 1] = position.y;
+    positions.instanceData[flower.amount + 2] = position.z;
     flower.amount++;
   }
 
@@ -285,9 +285,9 @@ export class BrushSystem {
     const grass = ecs.getComponent<Grass>(meshBrush.entity, 'Grass');
     if (!grass) return;
     const positions = ArrayManager.getInstances(grass.instanceId);
-    positions[grass.amount] = position.x;
-    positions[grass.amount + 1] = position.y;
-    positions[grass.amount + 2] = position.z;
+    positions.instanceData[grass.amount] = position.x;
+    positions.instanceData[grass.amount + 1] = position.y;
+    positions.instanceData[grass.amount + 2] = position.z;
     grass.amount += 3;
   }
 
@@ -299,11 +299,12 @@ export class BrushSystem {
     const tree = ecs.getComponent<Tree>(meshBrush.entity, 'Tree');
     if (!tree) return;
     const treePositions = ArrayManager.getInstances(tree.positionsId);
-    treePositions[tree.index] = position.x;
-    treePositions[tree.index + 1] = position.y + meshBrush.scale / 2;
-    treePositions[tree.index + 2] = position.z;
-    treePositions[tree.index + 3] = meshBrush.scale; // scale
-    treePositions[tree.index + 4] = meshBrush.textureSlot;
+    treePositions.instanceData[tree.index] = position.x;
+    treePositions.instanceData[tree.index + 1] =
+      position.y + meshBrush.scale / 2;
+    treePositions.instanceData[tree.index + 2] = position.z;
+    treePositions.instanceData[tree.index + 3] = meshBrush.scale; // scale
+    treePositions.instanceData[tree.index + 4] = meshBrush.textureSlot;
     tree.index += tree.stride;
     tree.amount++;
   }

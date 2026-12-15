@@ -20,7 +20,7 @@ export class Texture {
   private uniformName: string;
   private repeat: boolean;
   private paths: string[];
-  private framebuffer: WebGLFramebuffer | null = null;
+  private webGLFramebuffer: WebGLFramebuffer | null = null;
 
   constructor(
     name: string,
@@ -39,11 +39,13 @@ export class Texture {
     this.height = height;
     this.uniformName = uniformName;
     this.repeat = repeat;
-    this.paths = paths;
-  }
-
-  public get FrameBuffer() {
-    return this.framebuffer;
+    this.paths = paths.map((path) => {
+      try {
+        return new URL(path).pathname.replace(/^\/+/, '');
+      } catch {
+        return path.replace(/^\/+/, '');
+      }
+    });
   }
 
   public get Name() {
@@ -83,6 +85,18 @@ export class Texture {
 
   public get Repeat() {
     return this.repeat;
+  }
+
+  public get Width() {
+    return this.width;
+  }
+
+  public get Height() {
+    return this.height;
+  }
+
+  public get WebGlFramebuffer() {
+    return this.webGLFramebuffer;
   }
 
   public bindCubemap() {
@@ -140,7 +154,7 @@ export class Texture {
         this.imageData,
       );
     } else if (this.imageData instanceof Array) {
-      this.bind2DArrayTexture(this.imageData);
+      this.bind2DArrayTexture();
       return;
     } else {
       gl.texImage2D(
@@ -171,12 +185,13 @@ export class Texture {
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
-  public bind2DArrayTexture(images: HTMLImageElement[]) {
+  public bind2DArrayTexture() {
     const gl = Renderer.getGL;
-    const tex0 = images[0];
-    const width = tex0.width;
-    const height = tex0.height;
-    const layers = images.length;
+    const tex0 = this.imageData as HTMLImageElement[];
+    console.log(tex0);
+    const width = tex0[0].width;
+    const height = tex0[0].height;
+    const layers = tex0.length;
     this.glTexture = gl.createTexture();
     gl.bindTexture(this.target, this.glTexture);
 
@@ -193,6 +208,7 @@ export class Texture {
       null,
     );
 
+    const images = this.imageData as HTMLImageElement[];
     images.forEach((tex, i) => {
       gl.texSubImage3D(
         this.target,
@@ -265,12 +281,12 @@ export class Texture {
     console.log('Updated texture ' + this.Target);
   }
 
-  createFramebuffer() {
+  public createFramebuffer() {
     const gl = Renderer.getGL;
     const texturePosition = this.createTexture(this.width, this.height);
     const textureUV = this.createTexture(this.width, this.height);
-    this.framebuffer = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+    this.webGLFramebuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.webGLFramebuffer);
 
     gl.framebufferTexture2D(
       gl.FRAMEBUFFER,
@@ -299,7 +315,7 @@ export class Texture {
     // Återställ till canvasens framebuffer
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-    return this.framebuffer;
+    return this.webGLFramebuffer;
   }
 
   createTexture(width: number, height: number) {
