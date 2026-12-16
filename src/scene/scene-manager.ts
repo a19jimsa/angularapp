@@ -1,3 +1,4 @@
+import { mat2, mat3, mat4, vec2, vec3, vec4 } from 'gl-matrix';
 import { Entity } from 'src/app/entity';
 import { Component } from 'src/components/component';
 import { Ecs } from 'src/core/ecs';
@@ -38,6 +39,7 @@ export interface TextureFile {
 
 export interface MeshFile {
   id: string;
+  path: string;
 
   vertexCount: number;
   indexCount: number;
@@ -137,8 +139,8 @@ export class SceneManager {
         );
         const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
         const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
-        scene.files.set('Shaders/' + value + '/' + value + '.vert', blob0);
-        scene.files.set('Shaders/' + value + '/' + value + '.frag', blob1);
+        scene.files.set(shader.vertex, blob0);
+        scene.files.set(shader.fragment, blob1);
       }
     }
   }
@@ -157,7 +159,7 @@ export class SceneManager {
         const blob = new Blob([buffer], {
           type: 'application/octet-stream',
         });
-        scene.files.set(instance.path + '.bin', blob);
+        scene.files.set(instance.path, blob);
       } catch (error) {}
     }
   }
@@ -181,22 +183,22 @@ export class SceneManager {
     const textures = TextureManager.getTextures();
     for (const [string, texture] of textures) {
       if (!texture) continue;
-      const coords = texture.ImageData;
-      if (coords === null) continue;
-      if (coords instanceof Uint8ClampedArray) {
-        const buffer = new ArrayBuffer(coords.byteLength);
-        new Uint8ClampedArray(buffer).set(coords);
+      const imageData = texture.ImageData;
+      if (imageData === null) continue;
+      if (imageData instanceof Uint8ClampedArray) {
+        const buffer = new ArrayBuffer(imageData.byteLength);
+        new Uint8ClampedArray(buffer).set(imageData);
         const blob = new Blob([buffer], {
           type: 'application/octet-stream',
         });
         scene.files.set(texture.Paths[0], blob);
-      } else if (coords instanceof HTMLImageElement) {
-        console.log(coords);
-        const blob = await this.imageToBlob(coords);
+      } else if (imageData instanceof HTMLImageElement) {
+        console.log(imageData);
+        const blob = await this.imageToBlob(imageData);
         scene.files.set(texture.Paths[0], blob);
-      } else if (coords instanceof Array) {
+      } else if (imageData instanceof Array) {
         for (let i = 0; i < texture.Paths.length; i++) {
-          const blob = await this.imageToBlob(coords[i]);
+          const blob = await this.imageToBlob(imageData[i]);
           scene.files.set(texture.Paths[i], blob);
         }
       }
@@ -230,6 +232,7 @@ export class SceneManager {
     for (const [name, mesh] of meshes) {
       const meshFile: MeshFile = {
         id: name,
+        path: mesh.path,
         vertexCount: mesh.vertexBuffer.vertices.length,
         indexCount: mesh.indexBuffer.getCount(),
         layout: mesh.bufferLayout,
@@ -304,7 +307,7 @@ export class SceneManager {
       // Spara vanliga filer
       const meshes = this.saveMesh(value);
       if (meshes) {
-        scene.files.set('Meshes/' + meshes.path + '.bin', meshes.blob);
+        scene.files.set(meshes.path, meshes.blob);
       }
     }
   }
@@ -416,7 +419,7 @@ export class SceneManager {
 
     const blob = new Blob([buffer], { type: 'application/octet-stream' });
 
-    return { path: meshId, blob: blob };
+    return { path: mesh.path, blob: blob };
 
     // // Create Blob and download link
     // const blob = new Blob([buffer], { type: 'application/octet-stream' });

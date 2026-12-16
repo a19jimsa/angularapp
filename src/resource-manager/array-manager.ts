@@ -25,7 +25,7 @@ export class ArrayManager {
     const positions = new type(amount * stride);
     const instance = {
       id: key,
-      path: 'Instance/key/',
+      path: 'Instance/' + key + '.bin',
       stride: stride,
       count: amount,
       type: type,

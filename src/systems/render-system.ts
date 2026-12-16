@@ -82,7 +82,7 @@ export class RenderSystem {
     const model = new Model();
     model.addSkybox();
     model.changeBufferLayout(bufferLayout);
-    const vao = new VertexArray(
+    const vao = VertexArray.create(
       new Float32Array(model.vertices),
       new Uint16Array(model.indices),
     );

@@ -1197,9 +1197,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     const grassModel = new Model();
     grassModel.addGrass();
-    MeshManager.addMesh(grassModel, 'grass' + newEntity);
-    const grassMesh = MeshManager.getMesh('grass' + newEntity);
-    if (!grassMesh) throw new Error('Could not get grass mesh');
+    const grassMesh = MeshManager.addMesh(grassModel, 'grass' + newEntity);
     grassMesh.instanceBufferLayout.add(
       3,
       ShaderDataType.GetType(ShaderType.Float),
@@ -1216,9 +1214,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     //Tree
     const treeModel = new Model();
     treeModel.addQuad(10, 10);
-    MeshManager.addMesh(treeModel, tree.meshId);
-    const treeMesh = MeshManager.getMesh(tree.meshId);
-    if (!treeMesh) throw new Error('Could not get tree mesh');
+    const treeMesh = MeshManager.addMesh(treeModel, tree.meshId);
     const instanceTreeBuffer = treeMesh.instanceBufferLayout;
     instanceTreeBuffer.add(
       3,
@@ -1563,6 +1559,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
     for (const texture of textures) {
       if (texture.Target === Target.TEXTURE_2D) {
+        console.log(texture.Paths[0]);
         const fileResponse = await fetch(
           `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(texture.Paths[0])}`,
         );

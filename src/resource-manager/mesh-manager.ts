@@ -11,11 +11,11 @@ export class MeshManager {
     if (mesh) {
       return mesh;
     }
-    const vertexArray = new VertexArray(
+    const vertexArray = VertexArray.create(
       new Float32Array(model.vertices),
       new Uint16Array(model.indices),
     );
-    //love this function place mmm
+    vertexArray.path = 'Meshes/' + meshName + '.bin';
     vertexArray.addBuffer(model.bufferLayout);
     this.vertexArrays.set(meshName, vertexArray);
     console.log('Added mesh ' + meshName);

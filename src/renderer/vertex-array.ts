@@ -8,6 +8,7 @@ import {
 
 //VAO
 export class VertexArray {
+  path: string;
   vertexBuffer: VertexBuffer;
   indexBuffer: IndexBuffer;
   instanceBuffer: InstanceBuffer;
@@ -15,7 +16,8 @@ export class VertexArray {
   instanceBufferLayout: BufferLayout;
   VAO: WebGLVertexArrayObject;
 
-  constructor(vertices: Float32Array, indices: Uint16Array) {
+  constructor(path: string, vertices: Float32Array, indices: Uint16Array) {
+    this.path = path;
     const gl = Renderer.getGL;
     this.VAO = gl.createVertexArray();
     this.bind();
@@ -119,6 +121,6 @@ export class VertexArray {
   }
 
   static create(vertices: Float32Array, indices: Uint16Array) {
-    return new VertexArray(vertices, indices);
+    return new VertexArray('', vertices, indices);
   }
 }
