@@ -21,7 +21,7 @@ export class SplatmapSystem {
         this.pickVertex(
           splatBrush,
           splatmap,
-          mesh.vertices,
+          mesh.meshId,
           mousePos,
           perspectiveCamera,
         );

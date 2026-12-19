@@ -81,16 +81,12 @@ export class TextureManager extends Manager {
   }
 
   static getTextures() {
-    return this.textures.entries();
+    return this.textures;
   }
 
   static getTexture(name: string) {
     const texture = this.textures.get(name);
     if (!texture) return null;
     return texture;
-  }
-
-  static clear() {
-    this.textures.clear();
   }
 }

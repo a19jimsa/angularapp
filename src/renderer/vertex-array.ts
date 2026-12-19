@@ -13,7 +13,6 @@ export class VertexArray {
   indexBuffer: IndexBuffer;
   instanceBuffer: InstanceBuffer;
   bufferLayout: BufferLayout;
-  instanceBufferLayout: BufferLayout;
   VAO: WebGLVertexArrayObject;
 
   constructor(path: string, vertices: Float32Array, indices: Uint16Array) {
@@ -38,15 +37,9 @@ export class VertexArray {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer.buffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
-    //Instance buffer
-    this.instanceBuffer = InstanceBuffer.create();
-    if (!this.instanceBuffer.buffer) {
-      console.error('Error instance buffer not set');
-    }
-
     this.unbind();
     this.bufferLayout = new BufferLayout();
-    this.instanceBufferLayout = new BufferLayout();
+    this.instanceBuffer = InstanceBuffer.create();
   }
 
   bindVertexBuffer(vertices: number[]) {
@@ -65,34 +58,25 @@ export class VertexArray {
     );
   }
 
-  addInstanceBuffer(instanceBuffer: Float32Array) {
+  bindInstanceBuffer() {
+    if (!this.instanceBuffer) throw new Error('Instance buffer is not set');
     const gl = Renderer.getGL;
-    gl.bindVertexArray(this.VAO);
-    //Instance VBO
     this.instanceBuffer.buffer = gl.createBuffer();
+    this.bind();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, instanceBuffer, gl.DYNAMIC_DRAW);
-    for (const element of this.instanceBufferLayout.elements) {
-      gl.enableVertexAttribArray(element.location);
-      {
-        gl.vertexAttribPointer(
-          element.location,
-          element.count,
-          element.type,
-          element.normalized,
-          this.instanceBufferLayout.stride,
-          element.offset,
-        );
-        gl.vertexAttribDivisor(element.location, 1);
-      }
-    }
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      this.instanceBuffer.instanceData,
+      gl.DYNAMIC_DRAW,
+    );
     this.unbind();
   }
 
-  addBuffer(vbl: BufferLayout) {
+  //Bind all bufferlayout inclusive instances to that buffer
+  bindBuffer() {
     const gl = Renderer.getGL;
     this.bind();
-    for (const element of vbl.elements) {
+    for (const element of this.bufferLayout.elements) {
       gl.enableVertexAttribArray(element.location);
       {
         gl.vertexAttribPointer(
@@ -100,14 +84,17 @@ export class VertexArray {
           element.count,
           element.type,
           element.normalized,
-          vbl.stride,
+          this.bufferLayout.stride,
           element.offset,
         );
-        gl.vertexAttribDivisor(element.location, 0);
+        if (element.isInstanced) {
+          gl.vertexAttribDivisor(element.location, 1);
+        } else {
+          gl.vertexAttribDivisor(element.location, 0);
+        }
       }
     }
     this.unbind();
-    this.bufferLayout = vbl;
   }
 
   bind() {

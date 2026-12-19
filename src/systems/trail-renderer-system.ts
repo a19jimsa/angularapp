@@ -24,7 +24,7 @@ export class TrailRendererSystem {
         );
         const mesh = MeshManager.getMesh(trail.meshId);
         if (mesh) {
-          mesh.vertexBuffer.vertices.set(trail.vertices);
+          mesh.vertexArray.vertexBuffer.vertices.set(trail.vertices);
         }
         vec3.copy(trail.lastPosition, transform.position);
       }
@@ -33,7 +33,7 @@ export class TrailRendererSystem {
         this.removeTrailPoint(trail.vertices);
         const mesh = MeshManager.getMesh(trail.meshId);
         if (mesh) {
-          mesh.vertexBuffer.vertices.set(trail.vertices);
+          mesh.vertexArray.vertexBuffer.vertices.set(trail.vertices);
         }
       }
       trail.accumulator += 0.016;

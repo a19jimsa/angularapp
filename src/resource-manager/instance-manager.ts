@@ -1,13 +1,14 @@
 interface Instance {
   id: string;
   path: string;
+  amount: number;
   count: number;
   stride: number;
-  type: typeof Float32Array | typeof Uint8ClampedArray;
+  type: string;
   instanceData: Float32Array | Uint8ClampedArray;
 }
 
-export class ArrayManager {
+export class InstanceManager {
   public static arrays: Map<string, Instance> = new Map();
   static get(value: string) {
     return this.arrays.get(value);
@@ -16,23 +17,44 @@ export class ArrayManager {
     return this.arrays.has(value);
   }
 
+  public static loadInstance(
+    key: string,
+    amount: number,
+    path: string,
+    stride: number,
+    count: number,
+    type: string,
+    instanceData: Float32Array | Uint8ClampedArray,
+  ) {
+    const instance = {
+      id: key,
+      amount: amount,
+      path: path,
+      stride: stride,
+      count: count,
+      type: type,
+      instanceData: instanceData,
+    };
+    this.arrays.set(key, instance);
+  }
+
   public static createInstance(
     key: string,
     amount: number,
     stride: number,
-    type: typeof Float32Array | typeof Uint8ClampedArray,
+    type: typeof Float32Array,
   ) {
-    const positions = new type(amount * stride);
+    const instanceData = new type(amount * stride);
     const instance = {
       id: key,
       path: 'Instance/' + key + '.bin',
       stride: stride,
+      amount: amount,
       count: amount,
-      type: type,
-      instanceData: positions,
+      type: type.name,
+      instanceData: instanceData,
     };
     this.arrays.set(key, instance);
-    return positions;
   }
 
   public static getInstances(key: string): Instance {

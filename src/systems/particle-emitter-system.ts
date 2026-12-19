@@ -74,20 +74,26 @@ export class ParticleEmitterSystem {
       }
 
       const mesh = MeshManager.getMesh(particleEmitter.meshId);
-      if (!mesh) throw Error('Must have mesh');
+      if (!mesh) throw Error('Must have mesh ' + particleEmitter.meshId);
       let aliveCount = 0;
       //Fill particle buffer with values
       for (let i = 0; i < particleEmitter.maxParticles; i++) {
         if (particleEmitter.active[i] === 0) continue;
-        const j = aliveCount * mesh.bufferLayout.amount;
-        particleEmitter.particles[j] = particleEmitter.positionsX[i];
-        particleEmitter.particles[j + 1] = particleEmitter.positionsY[i];
-        particleEmitter.particles[j + 2] = particleEmitter.positionsZ[i];
-        particleEmitter.particles[j + 3] =
+        const j = aliveCount * mesh.vertexArray.bufferLayout.count;
+        mesh.vertexArray.instanceBuffer.instanceData[j] =
+          particleEmitter.positionsX[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 1] =
+          particleEmitter.positionsY[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 2] =
+          particleEmitter.positionsZ[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 3] =
           particleEmitter.age[i] / particleEmitter.lifetime[i];
-        particleEmitter.particles[j + 4] = particleEmitter.rotationX[i];
-        particleEmitter.particles[j + 5] = particleEmitter.rotationY[i];
-        particleEmitter.particles[j + 6] = particleEmitter.rotationZ[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 4] =
+          particleEmitter.rotationX[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 5] =
+          particleEmitter.rotationY[i];
+        mesh.vertexArray.instanceBuffer.instanceData[j + 6] =
+          particleEmitter.rotationZ[i];
         aliveCount++;
       }
       particleEmitter.aliveCount = aliveCount;

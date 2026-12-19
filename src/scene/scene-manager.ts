@@ -1,11 +1,11 @@
-import { mat2, mat3, mat4, vec2, vec3, vec4 } from 'gl-matrix';
 import { Entity } from 'src/app/entity';
 import { Component } from 'src/components/component';
 import { Ecs } from 'src/core/ecs';
 import { ParticleEmitter } from 'src/particles/particle-emitter';
-import { BufferLayout, InstanceBuffer } from 'src/renderer/buffer';
-import { Texture } from 'src/renderer/texture';
-import { ArrayManager } from 'src/resource-manager/array-manager';
+import { BufferLayout } from 'src/renderer/buffer';
+import { Model } from 'src/renderer/model';
+import { Target, Texture } from 'src/renderer/texture';
+import { InstanceManager } from 'src/resource-manager/instance-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
@@ -40,12 +40,9 @@ export interface TextureFile {
 export interface MeshFile {
   id: string;
   path: string;
-
   vertexCount: number;
   indexCount: number;
-
   layout: BufferLayout;
-  instanceLayout: BufferLayout;
 }
 
 export interface BufferLayoutFile {
@@ -66,6 +63,7 @@ export interface ShaderFile {
 export interface InstanceFile {
   id: string;
   path: string;
+  amount: number;
   count: number;
   vertexType: string;
   stride: number;
@@ -90,16 +88,18 @@ export class SceneManager {
         meshes: [],
       };
       for (const component of components) {
-        await this.saveMeshes(scene, component, gameObject);
-        await this.saveInstances(scene, component, gameObject);
-        await this.saveShaders(scene, component, gameObject);
         await this.saveEffects(scene, component, gameObject);
         const savedComponent = this.saveComponent(component);
         savedEntity.components.push(savedComponent);
       }
       scene.entities.push(savedEntity);
     }
+    //Save files
     await this.saveTextures(scene);
+    await this.saveShaders(scene);
+    await this.saveMeshes(scene);
+    this.saveInstances(scene);
+    //Save lookup tables
     this.saveTextureFiles(scene);
     this.saveMeshFiles(scene);
     this.saveShaderFiles(scene);
@@ -107,60 +107,206 @@ export class SceneManager {
     return scene;
   }
 
-  static loadTextures(file: TextureFile, data: HTMLImageElement) {
-    const texture = new Texture(
-      file.Name,
-      data,
-      file.Target,
-      file.Width,
-      file.Height,
-      file.UniformName,
-      file.Repeat,
-      file.Paths,
+  static async loadShaders() {
+    ShaderManager.clear();
+    const response = await fetch(
+      'http://localhost:5217/api/scenes/Map1/file/shaders.json',
     );
-    TextureManager.addTexture(texture);
-  }
-
-  static async saveShaders(
-    scene: SavedScene,
-    component: Component,
-    gameObject: GameObject,
-  ) {
-    for (const [key, value] of Object.entries(component)) {
-      // Spara vanliga värden
-      if (typeof value === 'string') {
-        //Totally okey solution, just bring back everythiung to shader then. value is the key...
-        const shader = ShaderManager.getShader(value);
-        if (!shader) continue;
-        console.log(shader);
-        const shaders = await ShaderManager.loadShader(
-          shader.vertex,
-          shader.fragment,
-        );
-        const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
-        const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
-        scene.files.set(shader.vertex, blob0);
-        scene.files.set(shader.fragment, blob1);
-      }
+    if (!response.ok) throw new Error('Could not load scene textures');
+    const shaders = (await response.json()) as ShaderFile[];
+    console.log(shaders);
+    for (const shader of shaders) {
+      const vertexRespone = await fetch(
+        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(shader.vertex)}`,
+      );
+      const fragmentResponse = await fetch(
+        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(shader.fragment)}`,
+      );
+      if (!vertexRespone.ok) continue;
+      if (!fragmentResponse.ok) continue;
+      const vertexSource = await vertexRespone.text();
+      const fragmentSource = await fragmentResponse.text();
+      ShaderManager.loadFromSource(
+        shader.id,
+        shader.vertex,
+        shader.fragment,
+        vertexSource,
+        fragmentSource,
+      );
     }
   }
 
-  static async saveInstances(
-    scene: SavedScene,
-    component: Component,
-    gameObject: GameObject,
-  ) {
-    for (const [key, value] of Object.entries(component)) {
-      try {
-        console.log(key, value);
-        const instance = ArrayManager.getInstances(value);
-        const buffer = new ArrayBuffer(instance.instanceData.byteLength);
-        new instance.type(buffer).set(instance.instanceData);
-        const blob = new Blob([buffer], {
+  static async loadMeshes() {
+    MeshManager.clear();
+    const response = await fetch(
+      'http://localhost:5217/api/scenes/Map1/file/meshes.json',
+    );
+    if (!response.ok) throw new Error('Could not load scene textures');
+    const meshes = (await response.json()) as MeshFile[];
+    console.log(meshes);
+    for (const mesh of meshes) {
+      const fileResponse = await fetch(
+        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(mesh.path)}`,
+      );
+      if (!fileResponse.ok) continue;
+      const buffer = await fileResponse.arrayBuffer();
+      const loadedMesh = await this.loadMesh(buffer);
+      const model = new Model();
+      model.vertices = Array.from(loadedMesh[0]);
+      model.indices = Array.from(loadedMesh[1]);
+      MeshManager.addMesh(model, mesh.id);
+    }
+  }
+
+  static async loadInstances() {
+    const response = await fetch(
+      'http://localhost:5217/api/scenes/Map1/file/instances.json',
+    );
+    if (!response.ok) throw new Error('Could not load scene textures');
+    const instances = (await response.json()) as InstanceFile[];
+    console.log(instances);
+    for (const instance of instances) {
+      const fileResponse = await fetch(
+        `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(instance.path)}`,
+      );
+      if (!fileResponse.ok) continue;
+      const buffer = await fileResponse.arrayBuffer();
+      let array = null;
+      if (instance.vertexType === 'Float32Array') {
+        array = new Float32Array(buffer);
+      } else {
+        array = new Uint8ClampedArray(buffer);
+      }
+      console.log(array);
+      InstanceManager.loadInstance(
+        instance.id,
+        instance.amount,
+        instance.path,
+        instance.stride,
+        instance.count,
+        instance.vertexType,
+        array,
+      );
+    }
+  }
+
+  static async loadTextures() {
+    //TextureManager.clear();
+    const response = await fetch(
+      'http://localhost:5217/api/scenes/Map1/file/textures.json',
+    );
+    if (!response.ok) throw new Error('Could not load scene textures');
+    const textures = (await response.json()) as TextureFile[];
+    console.log(textures);
+    for (const texture of textures) {
+      if (texture.Target === Target.TEXTURE_2D) {
+        console.log(texture.Paths[0]);
+        const fileResponse = await fetch(
+          `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(texture.Paths[0])}`,
+        );
+        if (!fileResponse.ok) continue;
+        if (texture.Paths[0].includes('.bin')) {
+          console.log(texture.Name);
+          const buffer = await fileResponse.arrayBuffer();
+          console.log(buffer);
+          const coords = new Uint8ClampedArray(buffer);
+          console.log(coords);
+          const newTexture = new Texture(
+            texture.Name,
+            coords,
+            texture.Target,
+            texture.Width,
+            texture.Height,
+            texture.UniformName,
+            texture.Repeat,
+            texture.Paths,
+          );
+          TextureManager.addTexture(newTexture);
+          TextureManager.bindTexture(newTexture);
+        } else if (texture.Paths[0].includes('.png')) {
+          const blob = await fileResponse.blob();
+          const image = new Image();
+          const url = URL.createObjectURL(blob);
+          image.src = url;
+          await image.decode();
+          URL.revokeObjectURL(url);
+          const newTexture = new Texture(
+            texture.Name,
+            image,
+            texture.Target,
+            texture.Width,
+            texture.Height,
+            texture.UniformName,
+            texture.Repeat,
+            texture.Paths,
+          );
+          TextureManager.addTexture(newTexture);
+          TextureManager.bindTexture(newTexture);
+        }
+      } else if (
+        texture.Target === Target.TEXTURE_2D_ARRAY ||
+        texture.Target === Target.TEXTURE_CUBE_MAP
+      ) {
+        const images: HTMLImageElement[] = new Array();
+        for (const path of texture.Paths) {
+          const fileResponse = await fetch(
+            `http://localhost:5217/api/scenes/Map1/file?path=${encodeURIComponent(path)}`,
+          );
+          if (!fileResponse.ok) continue;
+          const blob = await fileResponse.blob();
+          const image = new Image();
+          image.src = URL.createObjectURL(blob);
+          await image.decode();
+
+          images.push(image);
+        }
+        const newTexture = new Texture(
+          texture.Name,
+          images,
+          texture.Target,
+          texture.Width,
+          texture.Height,
+          texture.UniformName,
+          texture.Repeat,
+          texture.Paths,
+        );
+        console.log(newTexture);
+        TextureManager.addTexture(newTexture);
+        TextureManager.bindTexture(newTexture);
+      }
+    }
+    console.log('Finished loading textures');
+  }
+
+  static async saveShaders(scene: SavedScene) {
+    const shaders = ShaderManager.getShaders();
+    for (const [key, shader] of shaders) {
+      const shaders = await ShaderManager.loadShader(
+        shader.vertex,
+        shader.fragment,
+      );
+      const blob0 = new Blob([shaders[0]], { type: 'text/plain' });
+      const blob1 = new Blob([shaders[1]], { type: 'text/plain' });
+      scene.files.set(shader.vertex, blob0);
+      scene.files.set(shader.fragment, blob1);
+    }
+  }
+
+  static saveInstances(scene: SavedScene) {
+    const instances = InstanceManager.arrays;
+    for (const [key, instance] of instances) {
+      const blob = new Blob(
+        [
+          instance.instanceData.buffer.slice(
+            instance.instanceData.byteOffset,
+            instance.instanceData.byteOffset + instance.instanceData.byteLength,
+          ) as ArrayBuffer,
+        ],
+        {
           type: 'application/octet-stream',
-        });
-        scene.files.set(instance.path, blob);
-      } catch (error) {}
+        },
+      );
+      scene.files.set(instance.path, blob);
     }
   }
 
@@ -179,30 +325,43 @@ export class SceneManager {
   }
 
   static async saveTextures(scene: SavedScene) {
-    // Save texture as blobs
     const textures = TextureManager.getTextures();
-    for (const [string, texture] of textures) {
-      if (!texture) continue;
+
+    console.log('Textures found:', textures.size);
+
+    for (const [key, texture] of textures) {
       const imageData = texture.ImageData;
-      if (imageData === null) continue;
+
+      console.log('Saving texture:', key, imageData);
+
+      if (!imageData) continue;
+
       if (imageData instanceof Uint8ClampedArray) {
-        const buffer = new ArrayBuffer(imageData.byteLength);
-        new Uint8ClampedArray(buffer).set(imageData);
-        const blob = new Blob([buffer], {
-          type: 'application/octet-stream',
-        });
+        const blob = new Blob(
+          [
+            imageData.buffer.slice(
+              imageData.byteOffset,
+              imageData.byteOffset + imageData.byteLength,
+            ) as ArrayBuffer,
+          ],
+          { type: 'application/octet-stream' },
+        );
+
         scene.files.set(texture.Paths[0], blob);
       } else if (imageData instanceof HTMLImageElement) {
-        console.log(imageData);
         const blob = await this.imageToBlob(imageData);
+
         scene.files.set(texture.Paths[0], blob);
-      } else if (imageData instanceof Array) {
-        for (let i = 0; i < texture.Paths.length; i++) {
+      } else if (Array.isArray(imageData)) {
+        for (let i = 0; i < imageData.length; i++) {
           const blob = await this.imageToBlob(imageData[i]);
+
           scene.files.set(texture.Paths[i], blob);
         }
       }
     }
+
+    console.log('Saved textures:', scene.files.size);
   }
 
   static saveTextureFiles(scene: SavedScene) {
@@ -232,11 +391,10 @@ export class SceneManager {
     for (const [name, mesh] of meshes) {
       const meshFile: MeshFile = {
         id: name,
-        path: mesh.path,
-        vertexCount: mesh.vertexBuffer.vertices.length,
-        indexCount: mesh.indexBuffer.getCount(),
-        layout: mesh.bufferLayout,
-        instanceLayout: mesh.instanceBufferLayout,
+        path: mesh.vertexArray.path,
+        vertexCount: mesh.vertexArray.vertexBuffer.vertices.length,
+        indexCount: mesh.vertexArray.indexBuffer.getCount(),
+        layout: mesh.vertexArray.bufferLayout,
       };
       meshesArray.push(meshFile);
     }
@@ -264,13 +422,14 @@ export class SceneManager {
   }
 
   static saveInstanceFiles(scene: SavedScene) {
-    const instances = ArrayManager.arrays;
+    const instances = InstanceManager.arrays;
     const instanceArray: InstanceFile[] = [];
     for (const [name, instance] of instances) {
       const instanceFile: InstanceFile = {
         id: name,
         path: instance.path,
-        vertexType: instance.type.name,
+        amount: instance.amount,
+        vertexType: instance.type,
         count: instance.count,
         stride: instance.stride,
       };
@@ -298,14 +457,11 @@ export class SceneManager {
     return result;
   }
 
-  static async saveMeshes(
-    scene: SavedScene,
-    component: Component,
-    gameObject: GameObject,
-  ) {
-    for (const [key, value] of Object.entries(component)) {
+  static async saveMeshes(scene: SavedScene) {
+    const meshes = MeshManager.getAllMesh();
+    for (const [key, mesh] of meshes) {
       // Spara vanliga filer
-      const meshes = this.saveMesh(value);
+      const meshes = this.saveMesh(key);
       if (meshes) {
         scene.files.set(meshes.path, meshes.blob);
       }
@@ -396,8 +552,8 @@ export class SceneManager {
     const mesh = MeshManager.getMesh(meshId);
     if (!mesh) return null;
     const headers = 8;
-    const vertexBuffer = mesh.vertexBuffer.vertices;
-    const indexBuffer = mesh.indexBuffer.indices;
+    const vertexBuffer = mesh.vertexArray.vertexBuffer.vertices;
+    const indexBuffer = mesh.vertexArray.indexBuffer.indices;
 
     // Calculate total size and create buffer
     const totalSize =
@@ -419,7 +575,7 @@ export class SceneManager {
 
     const blob = new Blob([buffer], { type: 'application/octet-stream' });
 
-    return { path: mesh.path, blob: blob };
+    return { path: mesh.vertexArray.path, blob: blob };
 
     // // Create Blob and download link
     // const blob = new Blob([buffer], { type: 'application/octet-stream' });
@@ -433,8 +589,9 @@ export class SceneManager {
     // URL.revokeObjectURL(url);
   }
 
-  static async loadMesh(file: File): Promise<[Float32Array, Uint16Array]> {
-    const buffer = await file.arrayBuffer();
+  static async loadMesh(
+    buffer: ArrayBuffer,
+  ): Promise<[Float32Array, Uint16Array]> {
     const view = new DataView(buffer);
 
     // Read header

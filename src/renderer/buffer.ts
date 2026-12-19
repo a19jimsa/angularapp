@@ -12,18 +12,13 @@ type BufferElement = {
 export class BufferLayout {
   public elements: BufferElement[] = [];
   public stride = 0;
-  public amount = 0;
+  public count = 0;
+  public instanceCount = 0;
 
-  add(
-    location: number,
-    type: GLenum,
-    count: number,
-    normalized = false,
-    isInstanced = false,
-  ) {
+  add(type: GLenum, count: number, normalized = false, isInstanced = false) {
     const offset = this.stride;
     this.elements.push({
-      location,
+      location: this.elements.length,
       type,
       count,
       normalized,
@@ -32,7 +27,10 @@ export class BufferLayout {
     });
 
     this.stride += count * this.getSizeOfType(type);
-    this.amount += count;
+    this.count += count;
+    if (isInstanced) {
+      this.instanceCount += count;
+    }
     console.log('Added to buffer element' + type);
   }
 
@@ -123,10 +121,12 @@ export class IndexBuffer {
 
 export class InstanceBuffer {
   buffer: WebGLBuffer | null;
+  instanceData: Float32Array;
 
   constructor() {
     const gl = Renderer.getGL;
     this.buffer = gl.createBuffer();
+    this.instanceData = new Float32Array();
   }
 
   static create(): InstanceBuffer {

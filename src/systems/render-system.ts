@@ -2,7 +2,7 @@ import { Ecs } from '../core/ecs';
 import { Surface } from 'src/components/surface';
 import { PerspectiveCamera } from 'src/renderer/perspective-camera';
 import { Splatmap } from 'src/components/splatmap';
-import { mat4, vec2, vec3, vec4 } from 'gl-matrix';
+import { mat4, vec3 } from 'gl-matrix';
 import { AnimatedTexture } from 'src/components/animatedTexture';
 import { Transform3D } from 'src/components/transform3D';
 import { Water } from 'src/components/water';
@@ -26,7 +26,7 @@ import { Tree } from 'src/components/tree';
 import { MeshRenderer } from 'src/components/mesh-renderer';
 import { MaterialManager } from 'src/resource-manager/material-manager';
 import { Target, Texture } from 'src/renderer/texture';
-import { ArrayManager } from 'src/resource-manager/array-manager';
+import { InstanceManager } from 'src/resource-manager/instance-manager';
 
 export class RenderSystem {
   private camera: PerspectiveCamera;
@@ -68,25 +68,19 @@ export class RenderSystem {
       [top.src, right.src, left.src, bottom.src, front.src, back.src],
     );
     TextureManager.addTexture(texture);
-    TextureManager.bindCubemap(texture);
+    TextureManager.bindTexture(texture);
 
-    const bufferLayout = new BufferLayout();
-    bufferLayout.add(
-      0,
+    const model = new Model();
+    model.addSkybox();
+    MeshManager.addMesh(model, 'skybox');
+    MeshManager.addBufferElement(
+      'skybox',
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
       false,
     );
-
-    const model = new Model();
-    model.addSkybox();
-    model.changeBufferLayout(bufferLayout);
-    const vao = VertexArray.create(
-      new Float32Array(model.vertices),
-      new Uint16Array(model.indices),
-    );
-    MeshManager.addMesh(model, 'skybox');
+    MeshManager.bindMesh('skybox');
     this.loading = false;
   }
 
@@ -143,16 +137,17 @@ export class RenderSystem {
     mat4.multiply(perspectiveMatrix, this.camera.getProjectionMatrix(), matrix);
     skyboxShader.setUniformMat4('u_matrix', perspectiveMatrix);
     const texture = TextureManager.getTexture('skybox');
-    if (!texture) return;
+    if (!texture) throw new Error('Could not get texture skybox');
     skyboxShader.setUniform(
       0,
       texture.UniformName,
       texture.Texture,
       texture.Target,
     );
-    const vao = MeshManager.getMesh('skybox');
-    if (vao) {
-      Renderer.drawSkybox(vao);
+    const mesh = MeshManager.getMesh('skybox');
+    if (!mesh) throw new Error('Could not get mesh skybox');
+    if (mesh) {
+      Renderer.drawSkybox(mesh.vertexArray);
     }
     skyboxShader.unbind();
 
@@ -200,8 +195,8 @@ export class RenderSystem {
           if (!mesh)
             throw new Error('Could not get mesh' + meshRenderer.meshId);
           //Maybe erased bug where no shader was in use! Probably!
-          MeshManager.updateMesh(mesh);
-          this.updateNormals(mesh);
+          MeshManager.updateMesh(mesh.vertexArray);
+          this.updateNormals(mesh.vertexArray);
           meshRenderer.dirty = false;
         }
         if (splatmap) {
@@ -302,7 +297,7 @@ export class RenderSystem {
         }
         const mesh = MeshManager.getMesh(meshRenderer.meshId);
         if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
-        Renderer.drawIndexed(mesh);
+        Renderer.drawIndexed(mesh.vertexArray);
         shader.unbind();
       }
 
@@ -335,14 +330,8 @@ export class RenderSystem {
           console.log('Could not get vertex array' + grass.meshId);
           continue;
         }
-        const positions = ArrayManager.getInstances(grass.instanceId);
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(
-          mesh,
-          material,
-          positions.instanceData,
-          grass.amount,
-        );
+        Renderer.drawInstancing(mesh.vertexArray, material);
         shader.unbind();
       }
       if (tree && terrain) {
@@ -377,14 +366,8 @@ export class RenderSystem {
           console.log('Could not get vertex array' + tree.meshId);
           break;
         }
-        const treePositions = ArrayManager.getInstances(tree.positionsId);
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(
-          mesh,
-          material,
-          treePositions.instanceData,
-          tree.amount,
-        );
+        Renderer.drawInstancing(mesh.vertexArray, material);
         shader.unbind();
       }
 
@@ -402,7 +385,7 @@ export class RenderSystem {
         );
         const mesh = MeshManager.getMesh(trailRenderer.meshId);
         if (!mesh) throw new Error('Mesh is not trail' + trailRenderer.meshId);
-        Renderer.drawStrip(mesh);
+        Renderer.drawStrip(mesh.vertexArray);
         shader.unbind();
       }
 
@@ -503,12 +486,7 @@ export class RenderSystem {
       if (!material)
         throw new Error('Could not get material ' + particleEmitter.materialId);
       //Do not like this, but for now
-      Renderer.drawInstancing(
-        mesh,
-        material,
-        particleEmitter.particles,
-        particleEmitter.aliveCount,
-      );
+      Renderer.drawInstancing(mesh.vertexArray, material);
       particleEmitterShader.unbind();
     }
   }

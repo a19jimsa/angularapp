@@ -2,7 +2,6 @@ import { Component } from 'src/components/component';
 import { ParticleProp } from './particle';
 import { vec2, vec3 } from 'gl-matrix';
 import { MathUtils } from 'src/Utils/MathUtils';
-import { Texture } from 'src/renderer/texture';
 import { BlendMode, Material } from 'src/renderer/material';
 import { Models } from 'src/app/map-editor/map-editor.component';
 
@@ -76,7 +75,6 @@ export class ParticleEmitter extends Component {
   poolIndex: number = 1;
   amount: number;
   aliveCount: number = 0;
-  particles: Float32Array;
   particleProp: ParticleProp;
   spawnRate: number = 0.5;
   spawnAccumulator: number = 0;
@@ -112,27 +110,22 @@ export class ParticleEmitter extends Component {
 
   subEmitter: ParticleEmitter | null;
 
-  stride: number;
-
   constructor(
     id: string,
     shaderId: string,
     meshId: string,
     materialId: string,
     textureIds: string[],
-    stride: number,
   ) {
     super();
     this.maxParticles = 10000;
-    this.stride = stride;
-    this.particles = new Float32Array(this.maxParticles * this.stride);
     this.particleProp = new ParticleProp(id);
     this.models = Models.Quad;
 
     this.emitting = true;
 
-    this.shaderId = shaderId;
     this.meshId = meshId;
+    this.shaderId = shaderId;
     this.materialId = materialId;
     this.textureIds = textureIds;
     this.amount = 1;

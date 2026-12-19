@@ -8,6 +8,7 @@ export const Target = {
 
 export class Texture {
   private name: string;
+  private type: string;
   private imageData:
     | HTMLImageElement
     | HTMLImageElement[]
@@ -46,6 +47,7 @@ export class Texture {
         return path.replace(/^\/+/, '');
       }
     });
+    this.type = typeof imageData;
   }
 
   public get Name() {
@@ -106,6 +108,7 @@ export class Texture {
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.glTexture);
     let i = 0;
     for (const image of images) {
+      console.log(image.width);
       gl.texImage2D(
         gl.TEXTURE_CUBE_MAP_POSITIVE_X + i,
         0,

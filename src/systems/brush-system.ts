@@ -24,7 +24,7 @@ import { Transform3D } from 'src/components/transform3D';
 import { Tree } from 'src/components/tree';
 import { Ecs } from 'src/core/ecs';
 import { Renderer } from 'src/renderer/renderer';
-import { ArrayManager } from 'src/resource-manager/array-manager';
+import { InstanceManager } from 'src/resource-manager/instance-manager';
 import { CommandManager } from 'src/resource-manager/command-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
@@ -51,9 +51,16 @@ export class BrushSystem {
     const y = 1080 - 1 - Math.floor(mouse.y);
     const mesh = MeshManager.getMesh(meshRenderer.meshId);
     if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
+    console.log(mesh.vertexArray.instanceBuffer);
 
     // Rendera samma mesh med picking-shadern
-    const frame = Renderer.drawToFrameBuffer(x, y, mesh, modelMatrix);
+    const frame = Renderer.drawToFrameBuffer(
+      x,
+      y,
+      mesh.vertexArray,
+      modelMatrix,
+    );
+    console.log(frame);
 
     if (frame === null) {
       const brushImage = ecs.getComponent<BrushImage>(
@@ -79,6 +86,7 @@ export class BrushSystem {
 
     switch (meshBrush.type) {
       case TerrainBrushes.Height:
+        console.log('Hello');
         this.heightBrush(meshBrush, frame.position, ecs);
         //this.heightBrushWithoutImage(meshBrush, position, ecs);
         break;
@@ -116,6 +124,7 @@ export class BrushSystem {
         this.flatteningBrush(meshBrush, frame.position, ecs);
         break;
     }
+    return;
   }
 
   private erosionBrush(
@@ -270,7 +279,7 @@ export class BrushSystem {
   ) {
     const flower = ecs.getComponent<Flower>(meshBrush.entity, 'Flower');
     if (!flower) return;
-    const positions = ArrayManager.getInstances(flower.instanceId);
+    const positions = InstanceManager.getInstances(flower.instanceId);
     positions.instanceData[flower.amount] = position.x;
     positions.instanceData[flower.amount + 1] = position.y;
     positions.instanceData[flower.amount + 2] = position.z;
@@ -284,11 +293,12 @@ export class BrushSystem {
   ) {
     const grass = ecs.getComponent<Grass>(meshBrush.entity, 'Grass');
     if (!grass) return;
-    const positions = ArrayManager.getInstances(grass.instanceId);
-    positions.instanceData[grass.amount] = position.x;
-    positions.instanceData[grass.amount + 1] = position.y;
-    positions.instanceData[grass.amount + 2] = position.z;
-    grass.amount += 3;
+    const positions = InstanceManager.getInstances(grass.instanceId);
+    positions.instanceData[grass.index] = position.x;
+    positions.instanceData[grass.index + 1] = position.y;
+    positions.instanceData[grass.index + 2] = position.z;
+    grass.index += 3;
+    grass.amount += 1;
   }
 
   private addTree(
@@ -298,15 +308,15 @@ export class BrushSystem {
   ) {
     const tree = ecs.getComponent<Tree>(meshBrush.entity, 'Tree');
     if (!tree) return;
-    const treePositions = ArrayManager.getInstances(tree.positionsId);
+    const treePositions = InstanceManager.getInstances(tree.positionsId);
     treePositions.instanceData[tree.index] = position.x;
     treePositions.instanceData[tree.index + 1] =
       position.y + meshBrush.scale / 2;
     treePositions.instanceData[tree.index + 2] = position.z;
     treePositions.instanceData[tree.index + 3] = meshBrush.scale; // scale
     treePositions.instanceData[tree.index + 4] = meshBrush.textureSlot;
-    tree.index += tree.stride;
-    tree.amount++;
+    tree.index += 5;
+    tree.amount += 1;
   }
 
   private createFoliage(vertices: Float32Array, ecs: Ecs, meshBrush: Brush) {
@@ -483,8 +493,14 @@ export class BrushSystem {
     const commandList: Map<number, number> = new Map();
     const mesh = MeshManager.getMesh(meshRenderer.meshId);
     if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
-    const vertices = mesh.vertexBuffer.vertices;
-    for (let i = 0; i < vertices.length; i += mesh.bufferLayout.amount) {
+    const vertices = mesh.vertexArray.vertexBuffer.vertices;
+    console.log(mesh.vertexArray.bufferLayout.count);
+    console.log(vertices.length);
+    for (
+      let i = 0;
+      i < vertices.length;
+      i += mesh.vertexArray.bufferLayout.count
+    ) {
       const x = vertices[i];
       const z = vertices[i + 2];
       const dx = x - position.x;
@@ -504,9 +520,11 @@ export class BrushSystem {
         commandList.set(i + 1, influence);
       }
     }
+    console.log('BAJS');
     CommandManager.add(
       new HeightBrushCommand(meshBrush.entity, ecs, commandList),
     );
+    console.log('KORV');
   }
 
   private flatteningBrush(
@@ -529,9 +547,13 @@ export class BrushSystem {
 
     const mesh = MeshManager.getMesh(meshRenderer.meshId);
     if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
-    const vertices = mesh.vertexBuffer.vertices;
+    const vertices = mesh.vertexArray.vertexBuffer.vertices;
 
-    for (let i = 0; i < vertices.length; i += mesh.bufferLayout.amount) {
+    for (
+      let i = 0;
+      i < vertices.length;
+      i += mesh.vertexArray.bufferLayout.count
+    ) {
       const x = vertices[i];
       const z = vertices[i + 2];
 
@@ -570,9 +592,9 @@ export class BrushSystem {
     const mesh = MeshManager.getMesh(meshRenderer.meshId);
     if (!mesh) throw new Error('Could not get mesh' + meshRenderer.meshId);
 
-    const vertices = mesh.vertexBuffer.vertices;
-    const indices = mesh.indexBuffer.indices;
-    const stride = mesh.bufferLayout.amount;
+    const vertices = mesh.vertexArray.vertexBuffer.vertices;
+    const indices = mesh.vertexArray.indexBuffer.indices;
+    const stride = mesh.vertexArray.bufferLayout.count;
 
     for (let i = 0; i < vertices.length; i += stride) {
       const x = vertices[i];

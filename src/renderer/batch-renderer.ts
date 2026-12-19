@@ -23,17 +23,10 @@ export class BatchRenderer {
       ),
       new Uint16Array([0, 1, 3, 2]),
     );
-    const buffer = new BufferLayout();
-    buffer.add(0, ShaderDataType.GetType(ShaderType.Float), 3, false);
-    buffer.add(1, ShaderDataType.GetType(ShaderType.Float), 2, false);
-    buffer.add(2, ShaderDataType.GetType(ShaderType.Float), 1, false);
-    this.vertexArray.addBuffer(buffer);
   }
 
   updateBuffer(vertices: Float32Array) {
     const buffer = new BufferLayout();
-    buffer.add(3, ShaderDataType.GetType(ShaderType.Float), 1, false);
-    this.vertexArray.addInstanceBuffer(vertices);
   }
 
   begin() {

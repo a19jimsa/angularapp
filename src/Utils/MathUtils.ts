@@ -76,9 +76,9 @@ export class MathUtils {
     const camera = Renderer.getCamera();
     const vertices = mesh.vertexBuffer.vertices;
     for (
-      let i = vertices.length - mesh.bufferLayout.amount;
+      let i = vertices.length - mesh.bufferLayout.count;
       i >= 0;
-      i -= mesh.bufferLayout.amount
+      i -= mesh.bufferLayout.count
     ) {
       const model = mat4.create();
 

@@ -11,24 +11,6 @@ export class Model {
   constructor() {
     //Tree
     this.bufferLayout = new BufferLayout();
-    this.bufferLayout.add(
-      0,
-      ShaderDataType.GetType(ShaderType.Float),
-      3,
-      false,
-    );
-    this.bufferLayout.add(
-      1,
-      ShaderDataType.GetType(ShaderType.Float),
-      2,
-      false,
-    );
-    this.bufferLayout.add(
-      2,
-      ShaderDataType.GetType(ShaderType.Float),
-      3,
-      false,
-    );
   }
 
   changeBufferLayout(vbl: BufferLayout) {

@@ -10,9 +10,13 @@ export class EditorMoveSystem {
     const pool = ecs.getPool<[Transform3D, Pivot]>('Transform3D', 'Pivot');
     pool.forEach(({ entity, components }) => {
       const [transform, pivot] = components;
-      const vertexArray = MeshManager.getMesh('pivot');
-      if (!vertexArray) return;
-      const vertex = MathUtils.pickVertexNew(transform, vertexArray, mouse);
+      const mesh = MeshManager.getMesh('pivot');
+      if (!mesh) return;
+      const vertex = MathUtils.pickVertexNew(
+        transform,
+        mesh.vertexArray,
+        mouse,
+      );
       if (!vertex) return;
       console.log(vertex);
       this.movePivot(transform, mouse, 0);

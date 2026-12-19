@@ -5,6 +5,33 @@ import { Manager } from 'src/resource-manager/manager';
 export class ShaderManager extends Manager {
   private static shaders: Map<string, Shader> = new Map();
 
+  public static loadFromSource(
+    key: string,
+    vertexUrl: string,
+    fragmentUrl: string,
+    vertexSource: string,
+    fragmentSource: string,
+  ) {
+    const gl = Renderer.getGL;
+    if (!gl) throw new Error('GL is not set!');
+    const vertexShader = this.createShader(gl.VERTEX_SHADER, vertexSource);
+    const fragmentShader = this.createShader(
+      gl.FRAGMENT_SHADER,
+      fragmentSource,
+    );
+    if (!vertexShader || !fragmentShader)
+      throw new Error('Cannot create shader from url');
+    const program = this.createProgram(vertexShader, fragmentShader);
+    if (program) {
+      const shader = new Shader(program, vertexUrl, fragmentUrl);
+      this.shaders.set(key, shader);
+      console.log('Added shader ' + key);
+      return shader;
+    } else {
+      throw new Error('Could not load shader! ' + key);
+    }
+  }
+
   public static async load(
     key: string,
     vertexUrl: string,
@@ -76,7 +103,7 @@ export class ShaderManager extends Manager {
     return this.shaders;
   }
 
-  public static restore() {
+  public static clear() {
     this.shaders.clear();
   }
 

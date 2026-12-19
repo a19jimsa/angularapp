@@ -1,12 +1,23 @@
-import { BufferLayout } from 'src/renderer/buffer';
 import { Model } from 'src/renderer/model';
 import { Renderer } from 'src/renderer/renderer';
 import { VertexArray } from 'src/renderer/vertex-array';
 
-export class MeshManager {
-  private static vertexArrays = new Map<string, VertexArray>();
+interface MeshData {
+  meshId: string;
+  vertexArray: VertexArray;
+  instanceId: string;
+}
 
-  public static addMesh(model: Model, meshName: string): VertexArray {
+export class MeshManager {
+  private static vertexArrays = new Map<string, MeshData>();
+
+  public static bindMesh(meshId: string) {
+    const mesh = this.vertexArrays.get(meshId);
+    if (!mesh) throw new Error('Could not get mesh with mesh id' + meshId);
+    mesh.vertexArray.bindBuffer();
+  }
+
+  public static addMesh(model: Model, meshName: string): MeshData {
     const mesh = this.vertexArrays.get(meshName);
     if (mesh) {
       return mesh;
@@ -16,23 +27,37 @@ export class MeshManager {
       new Uint16Array(model.indices),
     );
     vertexArray.path = 'Meshes/' + meshName + '.bin';
-    vertexArray.addBuffer(model.bufferLayout);
-    this.vertexArrays.set(meshName, vertexArray);
+    const newMesh: MeshData = {
+      meshId: meshName,
+      vertexArray,
+      instanceId: '',
+    };
+    this.vertexArrays.set(meshName, newMesh);
     console.log('Added mesh ' + meshName);
-    return vertexArray;
+    return newMesh;
   }
 
-  public static addInstanceMesh(
-    meshName: string,
-    vbl: BufferLayout,
-    instances: number,
+  public static addBufferElement(
+    meshId: string,
+    type: GLenum,
+    count: number,
+    normalized: boolean,
+    instanced: boolean,
   ) {
-    const vertexArray = this.vertexArrays.get(meshName);
-    if (!vertexArray) return;
+    const mesh = this.getMesh(meshId);
+    if (!mesh) throw new Error('Could not get mesh with meshId ' + meshId);
+    mesh.vertexArray.bufferLayout.add(type, count, normalized, instanced);
+  }
+
+  public static addInstanceBuffer(meshId: string, amountOfInstances: number) {
+    const mesh = this.getMesh(meshId);
+    if (!mesh) throw new Error('Could not get mesh ' + meshId);
     //Add instances * count of values
-    const instanceBuffer = new Float32Array(instances * vbl.amount);
-    vertexArray.addInstanceBuffer(instanceBuffer);
-    console.log('Added instance buffer to ' + meshName);
+    mesh.vertexArray.instanceBuffer.instanceData = new Float32Array(
+      amountOfInstances * mesh.vertexArray.bufferLayout.instanceCount,
+    );
+    mesh.vertexArray.bindInstanceBuffer();
+    console.log('Added instance buffer to ' + mesh);
   }
 
   public static getMesh(index: string) {
@@ -61,5 +86,9 @@ export class MeshManager {
 
   public static getMeshNames() {
     return Array.from(this.vertexArrays.keys());
+  }
+
+  public static clear() {
+    this.vertexArrays.clear();
   }
 }
