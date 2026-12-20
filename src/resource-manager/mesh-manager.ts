@@ -49,17 +49,6 @@ export class MeshManager {
     mesh.vertexArray.bufferLayout.add(type, count, normalized, instanced);
   }
 
-  public static addInstanceBuffer(meshId: string, amountOfInstances: number) {
-    const mesh = this.getMesh(meshId);
-    if (!mesh) throw new Error('Could not get mesh ' + meshId);
-    //Add instances * count of values
-    mesh.vertexArray.instanceBuffer.instanceData = new Float32Array(
-      amountOfInstances * mesh.vertexArray.bufferLayout.instanceCount,
-    );
-    mesh.vertexArray.bindInstanceBuffer();
-    console.log('Added instance buffer to ' + mesh);
-  }
-
   public static getMesh(index: string) {
     return this.vertexArrays.get(index);
   }

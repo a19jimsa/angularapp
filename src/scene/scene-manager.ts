@@ -314,15 +314,7 @@ export class SceneManager {
     scene: SavedScene,
     component: Component,
     gameObject: GameObject,
-  ) {
-    if (component instanceof ParticleEmitter) {
-      const particleProp = component.particleProp;
-      const blob = new Blob([JSON.stringify(particleProp)], {
-        type: 'application/json',
-      });
-      scene.files.set(`Effects/${particleProp.id}/particle.json`, blob);
-    }
-  }
+  ) {}
 
   static async saveTextures(scene: SavedScene) {
     const textures = TextureManager.getTextures();
@@ -337,17 +329,25 @@ export class SceneManager {
       if (!imageData) continue;
 
       if (imageData instanceof Uint8ClampedArray) {
-        const blob = new Blob(
-          [
-            imageData.buffer.slice(
-              imageData.byteOffset,
-              imageData.byteOffset + imageData.byteLength,
-            ) as ArrayBuffer,
-          ],
-          { type: 'application/octet-stream' },
-        );
-
-        scene.files.set(texture.Paths[0], blob);
+        if (texture.Paths[0].includes('.png')) {
+          const blob = await this.convertCoordsToImage(
+            imageData,
+            texture.Width,
+            texture.Height,
+          );
+          scene.files.set(texture.Paths[0], blob);
+        } else {
+          const blob = new Blob(
+            [
+              imageData.buffer.slice(
+                imageData.byteOffset,
+                imageData.byteOffset + imageData.byteLength,
+              ) as ArrayBuffer,
+            ],
+            { type: 'application/octet-stream' },
+          );
+          scene.files.set(texture.Paths[0], blob);
+        }
       } else if (imageData instanceof HTMLImageElement) {
         const blob = await this.imageToBlob(imageData);
 

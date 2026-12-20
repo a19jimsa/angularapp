@@ -10,6 +10,7 @@ interface Instance {
 
 export class InstanceManager {
   public static arrays: Map<string, Instance> = new Map();
+
   static get(value: string) {
     return this.arrays.get(value);
   }

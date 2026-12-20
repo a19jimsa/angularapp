@@ -51,7 +51,11 @@ export class Renderer {
     return Renderer.gl;
   }
 
-  public static drawInstancing(mesh: VertexArray, material: Material) {
+  public static drawInstancing(
+    mesh: VertexArray,
+    material: Material,
+    amount: number,
+  ) {
     if (!mesh.instanceBuffer) throw new Error('Instance buffer is not set');
     const gl = Renderer.getGL;
     mesh.bind();
@@ -62,10 +66,7 @@ export class Renderer {
     gl.bufferSubData(
       gl.ARRAY_BUFFER,
       0,
-      mesh.instanceBuffer.instanceData.subarray(
-        0,
-        mesh.bufferLayout.instanceCount * mesh.bufferLayout.count,
-      ),
+      mesh.instanceBuffer.instanceData.subarray(0, amount * 3),
     );
     //Must be true on 3d mesh otherwise, back vertex draws over closer.
     gl.depthMask(material.depthWrite);
@@ -85,13 +86,12 @@ export class Renderer {
         break;
     }
     gl.cullFace(gl.FRONT);
-    const count = mesh.bufferLayout.instanceCount;
     gl.drawElementsInstanced(
       gl.TRIANGLES,
       mesh.indexBuffer.getCount(),
       gl.UNSIGNED_SHORT,
       0,
-      count,
+      amount,
     );
     gl.cullFace(gl.BACK);
     gl.drawElementsInstanced(
@@ -99,7 +99,7 @@ export class Renderer {
       mesh.indexBuffer.getCount(),
       gl.UNSIGNED_SHORT,
       0,
-      count,
+      amount,
     );
     gl.disable(gl.BLEND);
     gl.depthMask(true);

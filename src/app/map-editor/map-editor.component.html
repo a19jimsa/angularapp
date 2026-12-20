@@ -1014,39 +1014,18 @@
                   </div>
                 </mat-expansion-panel>
               }
-              @if (item === particleEmitter) {
+              @if (item === particleEmitter && particleProp !== null) {
                 <mat-expansion-panel>
                   <mat-expansion-panel-header>
                     <mat-panel-title> {{ item.type }} </mat-panel-title>
                     <mat-panel-description> </mat-panel-description>
                   </mat-expansion-panel-header>
-                  <div class="d-flex flex-column justify-content-center">
-                    <mat-form-field class="example-form-field">
-                      <mat-label>Effect Id</mat-label>
-                      <input
-                        matInput
-                        type="text"
-                        [(ngModel)]="particleEmitter.particleProp.id"
-                      />
-                    </mat-form-field>
-                    <mat-checkbox
-                      class="example-margin"
-                      [(ngModel)]="particleEmitter.emitting"
-                      >Emitting</mat-checkbox
-                    >
-                  </div>
 
                   @if (animation) {
                     <button
                       mat-fab
                       class="col-3"
-                      (click)="
-                        addTrack(
-                          particleEmitter.type,
-                          'emitting',
-                          particleEmitter
-                        )
-                      "
+                      (click)="addTrack(item.type, 'emitting', particleEmitter)"
                     >
                       <mat-icon>key</mat-icon>
                     </button>
@@ -1109,13 +1088,13 @@
                           >Lifetime</label
                         >
                         <label class="example-value-label">{{
-                          particleEmitter.particleProp.lifetime
+                          particleProp.lifetime
                         }}</label>
                       </div>
                       <mat-slider min="0" max="10" step="0.1">
                         <input
                           matSliderThumb
-                          [(ngModel)]="particleEmitter.particleProp.lifetime"
+                          [(ngModel)]="particleProp.lifetime"
                         />
                       </mat-slider>
                       <div class="example-label-container">
@@ -1148,7 +1127,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.position[0]"
+                          [(ngModel)]="particleProp.position[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1156,7 +1135,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.position[1]"
+                          [(ngModel)]="particleProp.position[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1164,7 +1143,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.position[2]"
+                          [(ngModel)]="particleProp.position[2]"
                         />
                       </mat-form-field>
                     </div>
@@ -1174,9 +1153,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.direction[0]
-                          "
+                          [(ngModel)]="particleProp.direction[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1184,9 +1161,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.direction[1]
-                          "
+                          [(ngModel)]="particleProp.direction[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1194,9 +1169,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.direction[2]
-                          "
+                          [(ngModel)]="particleProp.direction[2]"
                         />
                       </mat-form-field>
                     </div>
@@ -1207,7 +1180,7 @@
                           step="0.1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.velocityMin"
+                          [(ngModel)]="particleProp.velocityMin"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-6">
@@ -1216,7 +1189,7 @@
                           step="0.1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.velocityMax"
+                          [(ngModel)]="particleProp.velocityMax"
                         />
                       </mat-form-field>
                     </div>
@@ -1230,13 +1203,13 @@
                               >Spread</label
                             >
                             <label class="example-value-label">{{
-                              particleEmitter.particleProp.spread
+                              particleProp.spread
                             }}</label>
                           </div>
                           <mat-slider min="0" max="180" step="1">
                             <input
                               matSliderThumb
-                              [(ngModel)]="particleEmitter.particleProp.spread"
+                              [(ngModel)]="particleProp.spread"
                             />
                           </mat-slider>
                         </div>
@@ -1326,15 +1299,15 @@
                     </mat-expansion-panel-header>
                     <app-gradient-creator
                       name="ScaleX Curve"
-                      [texture]="particleEmitter.particleProp.scaleCurveX"
+                      [texture]="particleProp.scaleCurveX"
                     ></app-gradient-creator>
                     <app-gradient-creator
                       name="ScaleY Curve"
-                      [texture]="particleEmitter.particleProp.scaleCurveY"
+                      [texture]="particleProp.scaleCurveY"
                     ></app-gradient-creator>
                     <app-gradient-creator
                       name="ScaleZ Curve"
-                      [texture]="particleEmitter.particleProp.scaleCurveZ"
+                      [texture]="particleProp.scaleCurveZ"
                     ></app-gradient-creator>
                     <div class="row">
                       <mat-form-field class="col-4">
@@ -1343,7 +1316,7 @@
                           step="0.1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.scale[0]"
+                          [(ngModel)]="particleProp.scale[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1352,7 +1325,7 @@
                           step="0.1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.scale[1]"
+                          [(ngModel)]="particleProp.scale[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1361,13 +1334,13 @@
                           step="0.1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.scale[2]"
+                          [(ngModel)]="particleProp.scale[2]"
                         />
                       </mat-form-field>
                     </div>
                     <app-gradient-creator
                       [name]="name"
-                      [texture]="particleEmitter.particleProp.displacement"
+                      [texture]="particleProp.displacement"
                     ></app-gradient-creator>
                   </mat-expansion-panel>
                   <mat-expansion-panel>
@@ -1381,9 +1354,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.minRotationX
-                          "
+                          [(ngModel)]="particleProp.minRotationX"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-6">
@@ -1391,9 +1362,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.maxRotationX
-                          "
+                          [(ngModel)]="particleProp.maxRotationX"
                         />
                       </mat-form-field>
                     </div>
@@ -1403,9 +1372,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.minRotationY
-                          "
+                          [(ngModel)]="particleProp.minRotationY"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-6">
@@ -1413,9 +1380,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.maxRotationY
-                          "
+                          [(ngModel)]="particleProp.maxRotationY"
                         />
                       </mat-form-field>
                     </div>
@@ -1425,9 +1390,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.minRotationZ
-                          "
+                          [(ngModel)]="particleProp.minRotationZ"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-6">
@@ -1435,9 +1398,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.maxRotationZ
-                          "
+                          [(ngModel)]="particleProp.maxRotationZ"
                         />
                       </mat-form-field>
                     </div>
@@ -1447,9 +1408,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.rotationSpeed[0]
-                          "
+                          [(ngModel)]="particleProp.rotationSpeed[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1457,9 +1416,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.rotationSpeed[1]
-                          "
+                          [(ngModel)]="particleProp.rotationSpeed[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1467,9 +1424,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="
-                            particleEmitter.particleProp.rotationSpeed[2]
-                          "
+                          [(ngModel)]="particleProp.rotationSpeed[2]"
                         />
                       </mat-form-field>
                     </div>
@@ -1533,7 +1488,7 @@
                           max="1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.color[0]"
+                          [(ngModel)]="particleProp.color[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1544,7 +1499,7 @@
                           max="1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.color[1]"
+                          [(ngModel)]="particleProp.color[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1555,7 +1510,7 @@
                           max="1"
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.color[2]"
+                          [(ngModel)]="particleProp.color[2]"
                         />
                       </mat-form-field>
                     </div>
@@ -1583,7 +1538,7 @@
                     }
                     <app-gradient-creator
                       name="Color Ramp"
-                      [texture]="particleEmitter.particleProp.colorCurve"
+                      [texture]="particleProp.colorCurve"
                     ></app-gradient-creator>
                     <div class="row">
                       <mat-form-field class="col-6">
@@ -1609,7 +1564,7 @@
                       <div class="col-12">
                         <app-gradient-creator
                           [name]="name"
-                          [texture]="particleEmitter.particleProp.opacityCurve"
+                          [texture]="particleProp.opacityCurve"
                         ></app-gradient-creator>
                       </div>
                     </div>
@@ -1650,7 +1605,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.gravity[0]"
+                          [(ngModel)]="particleProp.gravity[0]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1658,7 +1613,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.gravity[1]"
+                          [(ngModel)]="particleProp.gravity[1]"
                         />
                       </mat-form-field>
                       <mat-form-field class="col-4">
@@ -1666,7 +1621,7 @@
                         <input
                           matInput
                           type="number"
-                          [(ngModel)]="particleEmitter.particleProp.gravity[2]"
+                          [(ngModel)]="particleProp.gravity[2]"
                         />
                       </mat-form-field>
                     </div>
@@ -1685,15 +1640,13 @@
                           >Lifetime randomness</label
                         >
                         <label class="example-value-label">{{
-                          particleEmitter.particleProp.lifetimeRandomness
+                          particleProp.lifetimeRandomness
                         }}</label>
                       </div>
                       <mat-slider min="0" max="1" step="0.1">
                         <input
                           matSliderThumb
-                          [(ngModel)]="
-                            particleEmitter.particleProp.lifetimeRandomness
-                          "
+                          [(ngModel)]="particleProp.lifetimeRandomness"
                         />
                       </mat-slider>
                     </div>

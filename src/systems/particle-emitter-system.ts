@@ -4,7 +4,9 @@ import {
   ParticleEmitter,
   SubEmitterMode,
 } from 'src/particles/particle-emitter';
+import { InstanceManager } from 'src/resource-manager/instance-manager';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
+import { ParticleManager } from 'src/resource-manager/particle-manager';
 import { MathUtils } from 'src/Utils/MathUtils';
 
 export class ParticleEmitterSystem {
@@ -15,6 +17,9 @@ export class ParticleEmitterSystem {
         'ParticleEmitter',
       );
       if (!particleEmitter) continue;
+      const particles = ParticleManager.getParticleInstance(
+        particleEmitter.particleInstanceId,
+      );
       if (particleEmitter.subEmitter) {
         //Do not create any particles by own.
         particleEmitter.subEmitter.emitting = false;
@@ -22,11 +27,11 @@ export class ParticleEmitterSystem {
         switch (particleEmitter.mode) {
           case SubEmitterMode.Always:
             for (let i = 0; i < particleEmitter.maxParticles; i++) {
-              if (particleEmitter.active[i] === 0) continue;
+              if (particles.active[i] === 0) continue;
               const position = vec3.fromValues(
-                particleEmitter.positionsX[i],
-                particleEmitter.positionsY[i],
-                particleEmitter.positionsZ[i],
+                particles.positionsX[i],
+                particles.positionsY[i],
+                particles.positionsZ[i],
               );
               this.spawnAt(particleEmitter.subEmitter, position);
             }
@@ -38,12 +43,12 @@ export class ParticleEmitterSystem {
             break;
           case SubEmitterMode.OnDeath:
             for (let i = 0; i < particleEmitter.maxParticles; i++) {
-              if (particleEmitter.active[i] === 0) continue;
-              if (particleEmitter.age[i] >= particleEmitter.lifetime[i]) {
+              if (particles.active[i] === 0) continue;
+              if (particles.age[i] >= particles.lifetime[i]) {
                 const position = vec3.fromValues(
-                  particleEmitter.positionsX[i],
-                  particleEmitter.positionsY[i],
-                  particleEmitter.positionsZ[i],
+                  particles.positionsX[i],
+                  particles.positionsY[i],
+                  particles.positionsZ[i],
                 );
                 this.spawnAt(particleEmitter.subEmitter, position);
               }
@@ -52,25 +57,26 @@ export class ParticleEmitterSystem {
         }
       }
 
+      const particleProp = ParticleManager.getParticleProp(
+        particleEmitter.particlePropid,
+      );
+
       //Updates all particles
       for (let i = 0; i < particleEmitter.maxParticles; i++) {
-        if (particleEmitter.age[i] >= particleEmitter.lifetime[i]) {
-          particleEmitter.active[i] = 0;
+        if (particles.age[i] >= particles.lifetime[i]) {
+          particles.active[i] = 0;
           continue;
         }
-        particleEmitter.velocityX[i] += particleEmitter.particleProp.gravity[0];
-        particleEmitter.velocityY[i] += particleEmitter.particleProp.gravity[1];
-        particleEmitter.velocityZ[i] += particleEmitter.particleProp.gravity[2];
-        particleEmitter.positionsX[i] += particleEmitter.velocityX[i];
-        particleEmitter.positionsY[i] += particleEmitter.velocityY[i];
-        particleEmitter.positionsZ[i] += particleEmitter.velocityZ[i];
-        particleEmitter.rotationX[i] +=
-          particleEmitter.particleProp.rotationSpeed[0];
-        particleEmitter.rotationY[i] +=
-          particleEmitter.particleProp.rotationSpeed[1];
-        particleEmitter.rotationZ[i] +=
-          particleEmitter.particleProp.rotationSpeed[2];
-        particleEmitter.age[i] += 0.016;
+        particles.velocityX[i] += particleProp.gravity[0];
+        particles.velocityY[i] += particleProp.gravity[1];
+        particles.velocityZ[i] += particleProp.gravity[2];
+        particles.positionsX[i] += particles.velocityX[i];
+        particles.positionsY[i] += particles.velocityY[i];
+        particles.positionsZ[i] += particles.velocityZ[i];
+        particles.rotationX[i] += particleProp.rotationSpeed[0];
+        particles.rotationY[i] += particleProp.rotationSpeed[1];
+        particles.rotationZ[i] += particleProp.rotationSpeed[2];
+        particles.age[i] += 0.016;
       }
 
       const mesh = MeshManager.getMesh(particleEmitter.meshId);
@@ -78,22 +84,22 @@ export class ParticleEmitterSystem {
       let aliveCount = 0;
       //Fill particle buffer with values
       for (let i = 0; i < particleEmitter.maxParticles; i++) {
-        if (particleEmitter.active[i] === 0) continue;
-        const j = aliveCount * mesh.vertexArray.bufferLayout.count;
+        if (particles.active[i] === 0) continue;
+        const j = aliveCount * 7;
         mesh.vertexArray.instanceBuffer.instanceData[j] =
-          particleEmitter.positionsX[i];
+          particles.positionsX[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 1] =
-          particleEmitter.positionsY[i];
+          particles.positionsY[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 2] =
-          particleEmitter.positionsZ[i];
+          particles.positionsZ[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 3] =
-          particleEmitter.age[i] / particleEmitter.lifetime[i];
+          particles.age[i] / particles.lifetime[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 4] =
-          particleEmitter.rotationX[i];
+          particles.rotationX[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 5] =
-          particleEmitter.rotationY[i];
+          particles.rotationY[i];
         mesh.vertexArray.instanceBuffer.instanceData[j + 6] =
-          particleEmitter.rotationZ[i];
+          particles.rotationZ[i];
         aliveCount++;
       }
       particleEmitter.aliveCount = aliveCount;
@@ -105,8 +111,11 @@ export class ParticleEmitterSystem {
 
   //Spawn from deadpool with spawninterval depending on lifetime / amount
   emit(particleEmitter: ParticleEmitter) {
+    const particleProp = ParticleManager.getParticleProp(
+      particleEmitter.particleInstanceId,
+    );
     const amount = particleEmitter.amount;
-    const spawnInterval = particleEmitter.particleProp.lifetime / amount;
+    const spawnInterval = particleProp.lifetime / amount;
     particleEmitter.spawnAccumulator += 0.016;
     if (particleEmitter.spawnAccumulator >= spawnInterval) {
       const spawnAmount =
@@ -122,10 +131,13 @@ export class ParticleEmitterSystem {
   }
 
   getFreeParticles(particleEmitter: ParticleEmitter, amount: number) {
+    const particles = ParticleManager.getParticleInstance(
+      particleEmitter.particleInstanceId,
+    );
     const freeParticles: number[] = [];
     while (freeParticles.length < amount) {
       const index = particleEmitter.poolIndex;
-      if (particleEmitter.active[index] === 0) {
+      if (particles.active[index] === 0) {
         freeParticles.push(index);
         console.log('Added particle index ' + index);
       }
@@ -154,16 +166,19 @@ export class ParticleEmitterSystem {
 
   spawnParticles(particleEmitter: ParticleEmitter) {
     const index = particleEmitter.poolIndex;
+    const particles = ParticleManager.getParticleInstance(
+      particleEmitter.particleInstanceId,
+    );
+
     let value = 0;
-    if (particleEmitter.active[index] === 0) {
-      const particleProp = particleEmitter.particleProp;
+    if (particles.active[index] === 0) {
+      const particleProp = ParticleManager.getParticleProp(
+        particleEmitter.particlePropid,
+      );
       const position = particleEmitter.shape.spawnPosition();
-      particleEmitter.positionsX[index] =
-        particleProp.position[0] + position[0];
-      particleEmitter.positionsY[index] =
-        particleProp.position[1] + position[1];
-      particleEmitter.positionsZ[index] =
-        particleProp.position[2] + position[2];
+      particles.positionsX[index] = particleProp.position[0] + position[0];
+      particles.positionsY[index] = particleProp.position[1] + position[1];
+      particles.positionsZ[index] = particleProp.position[2] + position[2];
 
       const direction = this.applySpread(
         particleProp.direction,
@@ -175,22 +190,22 @@ export class ParticleEmitterSystem {
         particleProp.velocityMax,
       );
 
-      particleEmitter.velocityX[index] = direction[0] * speed;
-      particleEmitter.velocityY[index] = direction[1] * speed;
-      particleEmitter.velocityZ[index] = direction[2] * speed;
+      particles.velocityX[index] = direction[0] * speed;
+      particles.velocityY[index] = direction[1] * speed;
+      particles.velocityZ[index] = direction[2] * speed;
 
-      particleEmitter.active[index] = 1;
-      particleEmitter.age[index] = 0;
-      particleEmitter.lifetime[index] =
+      particles.active[index] = 1;
+      particles.age[index] = 0;
+      particles.lifetime[index] =
         particleProp.lifetime *
         (1 + (Math.random() * 2 - 1) * particleProp.lifetimeRandomness);
-      particleEmitter.rotationX[index] = MathUtils.degreesToRadians(
+      particles.rotationX[index] = MathUtils.degreesToRadians(
         MathUtils.random(particleProp.minRotationX, particleProp.maxRotationX),
       );
-      particleEmitter.rotationY[index] = MathUtils.degreesToRadians(
+      particles.rotationY[index] = MathUtils.degreesToRadians(
         MathUtils.random(particleProp.minRotationY, particleProp.maxRotationY),
       );
-      particleEmitter.rotationZ[index] = MathUtils.degreesToRadians(
+      particles.rotationZ[index] = MathUtils.degreesToRadians(
         MathUtils.random(particleProp.minRotationZ, particleProp.maxRotationZ),
       );
 
@@ -206,7 +221,10 @@ export class ParticleEmitterSystem {
     const spawnAmount =
       Math.floor(subEmitter.amount * subEmitter.explosiveness) + 1;
     console.log(position);
-    subEmitter.particleProp.position = vec3.clone(position);
+    const particleProp = ParticleManager.getParticleProp(
+      subEmitter.particlePropid,
+    );
+    particleProp.position = vec3.clone(position);
     for (let i = 0; i < spawnAmount; i++) {
       this.spawnParticles(subEmitter);
     }

@@ -279,10 +279,12 @@ export class BrushSystem {
   ) {
     const flower = ecs.getComponent<Flower>(meshBrush.entity, 'Flower');
     if (!flower) return;
-    const positions = InstanceManager.getInstances(flower.instanceId);
-    positions.instanceData[flower.amount] = position.x;
-    positions.instanceData[flower.amount + 1] = position.y;
-    positions.instanceData[flower.amount + 2] = position.z;
+    const mesh = MeshManager.getMesh(flower.instanceId);
+    if (!mesh) throw new Error('Could not get mesh ' + flower.instanceId);
+    const positions = mesh.vertexArray.instanceBuffer.instanceData;
+    positions[flower.amount] = position.x;
+    positions[flower.amount + 1] = position.y;
+    positions[flower.amount + 2] = position.z;
     flower.amount++;
   }
 
@@ -293,12 +295,15 @@ export class BrushSystem {
   ) {
     const grass = ecs.getComponent<Grass>(meshBrush.entity, 'Grass');
     if (!grass) return;
-    const positions = InstanceManager.getInstances(grass.instanceId);
-    positions.instanceData[grass.index] = position.x;
-    positions.instanceData[grass.index + 1] = position.y;
-    positions.instanceData[grass.index + 2] = position.z;
+    const mesh = MeshManager.getMesh(grass.meshId);
+    if (!mesh) throw new Error('Could not get mesh ' + grass.meshId);
+    const positions = mesh.vertexArray.instanceBuffer.instanceData;
+    positions[grass.index] = position.x;
+    positions[grass.index + 1] = position.y;
+    positions[grass.index + 2] = position.z;
     grass.index += 3;
     grass.amount += 1;
+    console.log(positions);
   }
 
   private addTree(
@@ -308,13 +313,14 @@ export class BrushSystem {
   ) {
     const tree = ecs.getComponent<Tree>(meshBrush.entity, 'Tree');
     if (!tree) return;
-    const treePositions = InstanceManager.getInstances(tree.positionsId);
-    treePositions.instanceData[tree.index] = position.x;
-    treePositions.instanceData[tree.index + 1] =
-      position.y + meshBrush.scale / 2;
-    treePositions.instanceData[tree.index + 2] = position.z;
-    treePositions.instanceData[tree.index + 3] = meshBrush.scale; // scale
-    treePositions.instanceData[tree.index + 4] = meshBrush.textureSlot;
+    const mesh = MeshManager.getMesh(tree.meshId);
+    if (!mesh) throw new Error('Could not get mesh ' + tree.meshId);
+    const positions = mesh.vertexArray.instanceBuffer.instanceData;
+    positions[tree.index] = position.x;
+    positions[tree.index + 1] = position.y + meshBrush.scale / 2;
+    positions[tree.index + 2] = position.z;
+    positions[tree.index + 3] = meshBrush.scale; // scale
+    positions[tree.index + 4] = meshBrush.textureSlot;
     tree.index += 5;
     tree.amount += 1;
   }

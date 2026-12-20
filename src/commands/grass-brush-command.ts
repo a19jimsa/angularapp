@@ -3,6 +3,7 @@ import { Command } from './command';
 import { Ecs } from 'src/core/ecs';
 import { Grass } from 'src/components/grass';
 import { InstanceManager } from 'src/resource-manager/instance-manager';
+import { MeshManager } from 'src/resource-manager/mesh-manager';
 
 export type GrassBrush = {
   index: number;
@@ -24,22 +25,26 @@ export class GrassBrushCommand extends Command {
   override execute(): void {
     const grass = this.ecs.getComponent<Grass>(this.entity, 'Grass');
     if (!grass) return;
-    const positions = InstanceManager.getInstances(grass.instanceId);
+    const mesh = MeshManager.getMesh(grass.meshId);
+    if (!mesh) throw new Error('Could not get mesh ' + grass.meshId);
+    const instanceData = mesh.vertexArray.instanceBuffer.instanceData;
     for (const position of this.positions) {
-      positions.instanceData[position.index + 0] = position.x;
-      positions.instanceData[position.index + 1] = position.y;
-      positions.instanceData[position.index + 2] = position.z;
+      instanceData[position.index + 0] = position.x;
+      instanceData[position.index + 1] = position.y;
+      instanceData[position.index + 2] = position.z;
     }
   }
 
   override undo(): void {
     const grass = this.ecs.getComponent<Grass>(this.entity, 'Grass');
-    const positions = InstanceManager.getInstances(grass.instanceId);
     if (!grass) return;
+    const mesh = MeshManager.getMesh(grass.meshId);
+    if (!mesh) throw new Error('Could not get mesh ' + grass.meshId);
+    const instanceData = mesh.vertexArray.instanceBuffer.instanceData;
     for (const position of this.positions) {
-      positions.instanceData[position.index + 0] = 0;
-      positions.instanceData[position.index + 1] = 0;
-      positions.instanceData[position.index + 2] = 0;
+      instanceData[position.index + 0] = 0;
+      instanceData[position.index + 1] = 0;
+      instanceData[position.index + 2] = 0;
       grass.index -= 3;
       grass.amount--;
     }

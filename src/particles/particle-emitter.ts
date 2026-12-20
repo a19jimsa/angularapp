@@ -75,7 +75,6 @@ export class ParticleEmitter extends Component {
   poolIndex: number = 1;
   amount: number;
   aliveCount: number = 0;
-  particleProp: ParticleProp;
   spawnRate: number = 0.5;
   spawnAccumulator: number = 0;
   timer: number = 0;
@@ -89,64 +88,31 @@ export class ParticleEmitter extends Component {
   models: Models;
   mode: SubEmitterMode = SubEmitterMode.Always;
   blendMode: BlendMode = BlendMode.AlphaBlend;
-
   maxParticles: number;
-
-  positionsX: Float32Array;
-  positionsY: Float32Array;
-  positionsZ: Float32Array;
-
-  velocityX: Float32Array;
-  velocityY: Float32Array;
-  velocityZ: Float32Array;
-
-  rotationX: Float32Array;
-  rotationY: Float32Array;
-  rotationZ: Float32Array;
-
-  age: Float32Array;
-  lifetime: Float32Array;
-  active: Uint8Array;
+  particlePropid: string;
+  particleInstanceId: string;
 
   subEmitter: ParticleEmitter | null;
 
   constructor(
-    id: string,
     shaderId: string,
     meshId: string,
     materialId: string,
     textureIds: string[],
+    particlePropid: string,
+    particleInstanceId: string,
   ) {
     super();
     this.maxParticles = 10000;
-    this.particleProp = new ParticleProp(id);
     this.models = Models.Quad;
-
     this.emitting = true;
-
     this.meshId = meshId;
     this.shaderId = shaderId;
     this.materialId = materialId;
     this.textureIds = textureIds;
+    this.particlePropid = particlePropid;
+    this.particleInstanceId = particleInstanceId;
     this.amount = 1;
-
-    this.positionsX = new Float32Array(this.maxParticles);
-    this.positionsY = new Float32Array(this.maxParticles);
-    this.positionsZ = new Float32Array(this.maxParticles);
-
-    this.velocityX = new Float32Array(this.maxParticles);
-    this.velocityY = new Float32Array(this.maxParticles);
-    this.velocityZ = new Float32Array(this.maxParticles);
-
-    this.age = new Float32Array(this.maxParticles);
-    this.lifetime = new Float32Array(this.maxParticles);
-
-    this.rotationX = new Float32Array(this.maxParticles);
-    this.rotationY = new Float32Array(this.maxParticles);
-    this.rotationZ = new Float32Array(this.maxParticles);
-
-    this.active = new Uint8Array(this.maxParticles);
-
     this.subEmitter = null;
   }
 }

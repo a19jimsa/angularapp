@@ -13,7 +13,6 @@ export class BufferLayout {
   public elements: BufferElement[] = [];
   public stride = 0;
   public count = 0;
-  public instanceCount = 0;
 
   add(type: GLenum, count: number, normalized = false, isInstanced = false) {
     const offset = this.stride;
@@ -25,13 +24,9 @@ export class BufferLayout {
       offset,
       isInstanced,
     });
-
-    this.stride += count * this.getSizeOfType(type);
+    const size = count * this.getSizeOfType(type);
+    this.stride += size;
     this.count += count;
-    if (isInstanced) {
-      this.instanceCount += count;
-    }
-    console.log('Added to buffer element' + type);
   }
 
   private getSizeOfType(type: GLenum): number {

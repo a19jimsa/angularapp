@@ -16,7 +16,6 @@ import { Grass } from 'src/components/grass';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
 import { BrushImage } from 'src/components/brush-image';
-import { BufferLayout } from 'src/renderer/buffer';
 import { Model } from 'src/renderer/model';
 import { ShaderDataType, ShaderType } from 'src/renderer/shader-data-type';
 import { VertexArray } from 'src/renderer/vertex-array';
@@ -26,7 +25,7 @@ import { Tree } from 'src/components/tree';
 import { MeshRenderer } from 'src/components/mesh-renderer';
 import { MaterialManager } from 'src/resource-manager/material-manager';
 import { Target, Texture } from 'src/renderer/texture';
-import { InstanceManager } from 'src/resource-manager/instance-manager';
+import { ParticleManager } from 'src/resource-manager/particle-manager';
 
 export class RenderSystem {
   private camera: PerspectiveCamera;
@@ -331,7 +330,7 @@ export class RenderSystem {
           continue;
         }
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh.vertexArray, material);
+        Renderer.drawInstancing(mesh.vertexArray, material, grass.amount);
         shader.unbind();
       }
       if (tree && terrain) {
@@ -367,7 +366,7 @@ export class RenderSystem {
           break;
         }
         const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh.vertexArray, material);
+        Renderer.drawInstancing(mesh.vertexArray, material, tree.amount);
         shader.unbind();
       }
 
@@ -416,57 +415,54 @@ export class RenderSystem {
         'u_matrix',
         this.camera.getViewProjectionMatrix(),
       );
+      const particleProp = ParticleManager.getParticleProp(
+        particleEmitter.particlePropid,
+      );
       particleEmitterShader.setFloat('u_time', performance.now() * 0.001);
       particleEmitterShader.setVec2('u_speed', particleEmitter.speed);
-      particleEmitterShader.setVec3(
-        'u_scale',
-        particleEmitter.particleProp.scale,
-      );
-      particleEmitterShader.setVec3(
-        'u_color',
-        particleEmitter.particleProp.color,
-      );
+      particleEmitterShader.setVec3('u_scale', particleProp.scale);
+      particleEmitterShader.setVec3('u_color', particleProp.color);
       let slot = 0;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.scaleCurveX.UniformName,
-        particleEmitter.particleProp.scaleCurveX.Texture,
-        particleEmitter.particleProp.scaleCurveX.Target,
+        particleProp.scaleCurveX.UniformName,
+        particleProp.scaleCurveX.Texture,
+        particleProp.scaleCurveX.Target,
       );
       slot++;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.scaleCurveY.UniformName,
-        particleEmitter.particleProp.scaleCurveY.Texture,
-        particleEmitter.particleProp.scaleCurveY.Target,
+        particleProp.scaleCurveY.UniformName,
+        particleProp.scaleCurveY.Texture,
+        particleProp.scaleCurveY.Target,
       );
       slot++;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.scaleCurveZ.UniformName,
-        particleEmitter.particleProp.scaleCurveZ.Texture,
-        particleEmitter.particleProp.scaleCurveZ.Target,
+        particleProp.scaleCurveZ.UniformName,
+        particleProp.scaleCurveZ.Texture,
+        particleProp.scaleCurveZ.Target,
       );
       slot++;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.colorCurve.UniformName,
-        particleEmitter.particleProp.colorCurve.Texture,
-        particleEmitter.particleProp.colorCurve.Target,
+        particleProp.colorCurve.UniformName,
+        particleProp.colorCurve.Texture,
+        particleProp.colorCurve.Target,
       );
       slot++;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.opacityCurve.UniformName,
-        particleEmitter.particleProp.opacityCurve.Texture,
-        particleEmitter.particleProp.opacityCurve.Target,
+        particleProp.opacityCurve.UniformName,
+        particleProp.opacityCurve.Texture,
+        particleProp.opacityCurve.Target,
       );
       slot++;
       particleEmitterShader.setUniform(
         slot,
-        particleEmitter.particleProp.displacement.UniformName,
-        particleEmitter.particleProp.displacement.Texture,
-        particleEmitter.particleProp.displacement.Target,
+        particleProp.displacement.UniformName,
+        particleProp.displacement.Texture,
+        particleProp.displacement.Target,
       );
       slot++;
       for (const textureid of particleEmitter.textureIds) {
@@ -486,7 +482,11 @@ export class RenderSystem {
       if (!material)
         throw new Error('Could not get material ' + particleEmitter.materialId);
       //Do not like this, but for now
-      Renderer.drawInstancing(mesh.vertexArray, material);
+      Renderer.drawInstancing(
+        mesh.vertexArray,
+        material,
+        particleEmitter.aliveCount,
+      );
       particleEmitterShader.unbind();
     }
   }

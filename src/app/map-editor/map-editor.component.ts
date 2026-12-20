@@ -24,11 +24,7 @@ import { MatSliderModule } from '@angular/material/slider';
 import { MatRadioModule } from '@angular/material/radio';
 import { Mesh } from 'src/components/mesh';
 import { Surface } from 'src/components/surface';
-import {
-  BlendMode,
-  Material,
-  Material as RenderMaterial,
-} from 'src/renderer/material';
+import { BlendMode, Material as RenderMaterial } from 'src/renderer/material';
 import { RenderSystem } from 'src/systems/render-system';
 import { BrushSystem } from 'src/systems/brush-system';
 import { Splatmap } from 'src/components/splatmap';
@@ -58,8 +54,6 @@ import { Renderer } from 'src/renderer/renderer';
 import { PerspectiveCamera } from 'src/renderer/perspective-camera';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { Keyboard } from 'src/core/keyboard';
-import { BufferLayout } from 'src/renderer/buffer';
-import { ShaderDataType, ShaderType } from 'src/renderer/shader-data-type';
 import { Grass } from 'src/components/grass';
 import { CommandManager } from 'src/resource-manager/command-manager';
 import { BatchRenderable } from 'src/components/batch-renderable';
@@ -100,6 +94,9 @@ import { Target, Texture } from 'src/renderer/texture';
 import { MaterialManager } from 'src/resource-manager/material-manager';
 import { EditorMoveSystem } from 'src/systems/editor-move-system';
 import { Pivot } from 'src/components/pivot';
+import { InstanceManager } from 'src/resource-manager/instance-manager';
+import { ParticleManager } from 'src/resource-manager/particle-manager';
+import { ShaderDataType, ShaderType } from 'src/renderer/shader-data-type';
 type IsSelected = {
   select: boolean;
   element: number;
@@ -354,6 +351,15 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       'ParticleEmitter',
     );
     if (emitter) return emitter;
+    return null;
+  }
+
+  get particleProp() {
+    const emitter = this.ecs.getComponent<ParticleEmitter>(
+      this.meshbrush.entity,
+      'ParticleEmitter',
+    );
+    if (emitter) return ParticleManager.getParticleProp(emitter.particlePropid);
     return null;
   }
 
@@ -1123,17 +1129,18 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       newEntity,
       new Terrain('terrain', width, depth, height, size),
     );
-    const splatmap = this.ecs.addComponent<Splatmap>(
+    this.ecs.addComponent<Splatmap>(
       newEntity,
       new Splatmap('splatmap' + newEntity, size),
     );
-    this.ecs.addComponent<BrushImage>(newEntity, new BrushImage());
-    const grass = 'grass' + newEntity;
+    const grassId = 'grass' + newEntity;
     const grassAmount = 10000;
     const grassStride = 3;
-    this.ecs.addComponent<Grass>(
+
+    this.ecs.addComponent<Grass>(newEntity, new Grass(grassAmount, grassId));
+    this.ecs.addComponent<Flower>(
       newEntity,
-      new Grass(grassAmount, grass, 'grassPositions' + newEntity),
+      new Flower('flowerId' + newEntity, 10000),
     );
 
     const tree = this.ecs.addComponent<Tree>(
@@ -1185,12 +1192,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       false,
       true,
     );
-    MeshManager.addInstanceBuffer(tree.meshId, tree.maxAmount);
+    treeMesh.vertexArray.bindBuffer();
+    treeMesh.vertexArray.bindInstanceBuffer();
+
     this.ecs.addComponent<Flower>(
       newEntity,
       new Flower('flowerId' + newEntity, 10000),
     );
-    MeshManager.bindMesh(tree.meshId);
 
     this.ecs.addComponent<Surface>(newEntity, new Surface());
     const coords = new Uint8ClampedArray(size * size * 4);
@@ -1257,7 +1265,8 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       false,
       true,
     );
-    MeshManager.bindMesh(grassMesh.meshId);
+    grassMesh.vertexArray.bindBuffer();
+    grassMesh.vertexArray.bindInstanceBuffer();
 
     //Flower bufferlayout
     const flowerModel = new Model();
@@ -1285,7 +1294,8 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       false,
       true,
     );
-    MeshManager.addInstanceBuffer(flowerMesh.meshId, 10000);
+    flowerMesh.vertexArray.bindBuffer();
+    flowerMesh.vertexArray.bindInstanceBuffer();
     TextureManager.dirty = true;
   }
 
@@ -1691,7 +1701,8 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       false,
       true,
     );
-    MeshManager.addInstanceBuffer(mesh.meshId, 10000);
+    mesh.vertexArray.bindBuffer();
+    mesh.vertexArray.bindInstanceBuffer();
     this.ecs.addComponent<Transform3D>(entity, new Transform3D(0, 0, 0));
     //Renderer stuff not ECS. ParticleEmitter just holds strings.
     const textureIds = [
@@ -1701,27 +1712,15 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const particleEmitter = this.ecs.addComponent<ParticleEmitter>(
       entity,
       new ParticleEmitter(
-        'fire',
         'wave',
         'particleEmitter' + entity,
         'material' + entity,
         textureIds,
+        'particles' + entity,
+        'particles' + entity,
       ),
     );
     if (!particleEmitter) throw Error('Could not create particle emitter!');
-    const scaleX = particleEmitter.particleProp.scaleCurveX;
-    const scaleY = particleEmitter.particleProp.scaleCurveY;
-    const scaleZ = particleEmitter.particleProp.scaleCurveZ;
-    const opacity = particleEmitter.particleProp.opacityCurve;
-    const color = particleEmitter.particleProp.colorCurve;
-    const displacement = particleEmitter.particleProp.displacement;
-    //Bind all textures of particle Emitter
-    scaleX.bindTexture();
-    scaleY.bindTexture();
-    scaleZ.bindTexture();
-    opacity.bindTexture();
-    color.bindTexture();
-    displacement.bindTexture();
     //Add new render material per particle emitter
     const image = AssetManager.getAsset('circle.png');
     if (!image) throw new Error('Could not get Asset');
@@ -1735,7 +1734,6 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       true,
       [image.src],
     );
-
     TextureManager.addTexture(textureArray);
     TextureManager.bindTexture(textureArray);
     const size = 128;
@@ -1749,12 +1747,39 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       size,
       'u_texture',
       false,
-      ['assets/particleTexture.bin'],
+      ['assets/particleTexture.png'],
     );
     TextureManager.addTexture(texture);
     TextureManager.bindTexture(texture);
     const material = new RenderMaterial('material' + entity);
     MaterialManager.add(material);
+    ParticleManager.createParticleProp(particleEmitter.particlePropid);
+    const particleProp = ParticleManager.getParticleProp(
+      particleEmitter.particlePropid,
+    );
+    const scaleX = particleProp.scaleCurveX;
+    const scaleY = particleProp.scaleCurveY;
+    const scaleZ = particleProp.scaleCurveZ;
+    const opacity = particleProp.opacityCurve;
+    const color = particleProp.colorCurve;
+    const displacement = particleProp.displacement;
+    //Bind all textures of particle Emitter
+    TextureManager.addTexture(scaleX);
+    TextureManager.addTexture(scaleY);
+    TextureManager.addTexture(scaleZ);
+    TextureManager.addTexture(opacity);
+    TextureManager.addTexture(color);
+    TextureManager.addTexture(displacement);
+    TextureManager.bindTexture(scaleX);
+    TextureManager.bindTexture(scaleY);
+    TextureManager.bindTexture(scaleZ);
+    TextureManager.bindTexture(opacity);
+    TextureManager.bindTexture(color);
+    TextureManager.bindTexture(displacement);
+    ParticleManager.createParticleInstance(
+      particleEmitter.particleInstanceId,
+      particleEmitter.maxParticles,
+    );
   }
 
   changeParticleShader(shaderId: string) {
@@ -1933,7 +1958,10 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
         'ParticleEmitter',
       );
       if (!particleEmitter) continue;
-      particleEmitter.active.fill(0);
+      const particles = ParticleManager.getParticleInstance(
+        particleEmitter.particleInstanceId,
+      );
+      particles.active.fill(0);
       particleEmitter.spawnAccumulator = 0;
     }
   }

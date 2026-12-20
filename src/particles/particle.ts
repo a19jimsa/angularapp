@@ -1,17 +1,6 @@
 import { vec3 } from 'gl-matrix';
 import { Target, Texture } from 'src/renderer/texture';
 
-export class Particle {
-  position: vec3 = vec3.fromValues(0, 0, 0);
-  velocity: vec3 = vec3.fromValues(0, 0, 0);
-  sizeBegin: number = 1;
-  sizeEnd: number = 1;
-  rotation: number = 0;
-  lifetime: number = 1;
-  age: number = 0;
-  active: boolean = false;
-}
-
 export class ParticleProp {
   id: string;
   position: vec3 = vec3.fromValues(250, 0, 480);
@@ -27,66 +16,12 @@ export class ParticleProp {
   color: vec3 = vec3.fromValues(0, 0, 0);
   rotation: vec3 = vec3.fromValues(0, 0, 0);
 
-  scaleCurveX: Texture = new Texture(
-    'scaleX',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_scaleX',
-    false,
-    ['particleEmitter/scaleX.bin'],
-  );
-  scaleCurveY: Texture = new Texture(
-    'scaleY',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_scaleY',
-    false,
-    ['particleEmitter/scaleY.bin'],
-  );
-  scaleCurveZ: Texture = new Texture(
-    'scaleZ',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_scaleZ',
-    false,
-    ['particleEmitter/scaleZ.bin'],
-  );
-  opacityCurve: Texture = new Texture(
-    'opacityCurve',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_opacityCurve',
-    false,
-    ['particleEmitter/opacityCurve.bin'],
-  );
-  colorCurve: Texture = new Texture(
-    'colorCurve',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_colorCurve',
-    false,
-    ['particleEmitter/colorCurve.bin'],
-  );
-  displacement: Texture = new Texture(
-    'displacement',
-    new Uint8ClampedArray(256 * 4).fill(255),
-    Target.TEXTURE_2D,
-    256,
-    1,
-    'u_displacement',
-    false,
-    ['particleEmitter/displacement.bin'],
-  );
+  scaleCurveX: Texture;
+  scaleCurveY: Texture;
+  scaleCurveZ: Texture;
+  opacityCurve: Texture;
+  colorCurve: Texture;
+  displacement: Texture;
 
   minRotationX: number = 0;
   maxRotationX: number = 0;
@@ -105,5 +40,65 @@ export class ParticleProp {
   emissionScale: vec3 = vec3.fromValues(0, 0, 0);
   constructor(id: string) {
     this.id = id;
+    this.scaleCurveX = new Texture(
+      'scaleX',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_scaleX',
+      false,
+      ['particleEmitter/' + id + '/scaleX.png'],
+    );
+    this.scaleCurveY = new Texture(
+      'scaleY',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_scaleY',
+      false,
+      ['particleEmitter/' + id + '/scaleY.png'],
+    );
+    this.scaleCurveZ = new Texture(
+      'scaleZ',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_scaleZ',
+      false,
+      ['particleEmitter/' + id + '/scaleZ.png'],
+    );
+    this.opacityCurve = new Texture(
+      'opacityCurve',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_opacityCurve',
+      false,
+      ['particleEmitter/' + id + '/opacityCurve.png'],
+    );
+    this.colorCurve = new Texture(
+      'colorCurve',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_colorCurve',
+      false,
+      ['particleEmitter/' + id + '/colorCurve.png'],
+    );
+    this.displacement = new Texture(
+      'displacement',
+      new Uint8ClampedArray(256 * 4).fill(255),
+      Target.TEXTURE_2D,
+      256,
+      1,
+      'u_displacement',
+      false,
+      ['particleEmitter/' + id + '/displacement.png'],
+    );
   }
 }
