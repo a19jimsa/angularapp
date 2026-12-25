@@ -155,7 +155,7 @@ export class PerspectiveCamera {
   }
 
   resetCamera() {
-    this.cameraPos = vec3.fromValues(125, 3, 250);
+    this.cameraPos = vec3.fromValues(125, 0.1, 250);
     this.cameraFront = vec3.fromValues(0, 0, -1);
     this.cameraUp = vec3.fromValues(0, 1, 0);
     this.yaw = -90;

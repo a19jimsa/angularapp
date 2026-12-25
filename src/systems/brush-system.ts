@@ -303,6 +303,7 @@ export class BrushSystem {
     positions[grass.index + 2] = position.z;
     grass.index += 3;
     grass.amount += 1;
+    mesh.vertexArray.instanceBuffer.instanceCount++;
     console.log(positions);
   }
 

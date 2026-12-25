@@ -15,6 +15,9 @@ export class MeshManager {
     const mesh = this.vertexArrays.get(meshId);
     if (!mesh) throw new Error('Could not get mesh with mesh id' + meshId);
     mesh.vertexArray.bindBuffer();
+    mesh.vertexArray.bindInstanceBuffer();
+    console.log(mesh.vertexArray.bufferLayout);
+    console.log(mesh.vertexArray.instanceBufferLayout);
   }
 
   public static addMesh(model: Model, meshName: string): MeshData {
@@ -39,6 +42,7 @@ export class MeshManager {
 
   public static addBufferElement(
     meshId: string,
+    location: number,
     type: GLenum,
     count: number,
     normalized: boolean,
@@ -46,7 +50,23 @@ export class MeshManager {
   ) {
     const mesh = this.getMesh(meshId);
     if (!mesh) throw new Error('Could not get mesh with meshId ' + meshId);
-    mesh.vertexArray.bufferLayout.add(type, count, normalized, instanced);
+    if (!instanced) {
+      mesh.vertexArray.bufferLayout.add(
+        location,
+        type,
+        count,
+        normalized,
+        instanced,
+      );
+    } else {
+      mesh.vertexArray.instanceBufferLayout.add(
+        location,
+        type,
+        count,
+        normalized,
+        instanced,
+      );
+    }
   }
 
   public static getMesh(index: string) {

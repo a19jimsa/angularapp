@@ -734,6 +734,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       'assets/shaders/framebuffer_vertex.txt',
       'assets/shaders/framebuffer_fragment.txt',
     );
+
+    //Grass
+    await ShaderManager.load(
+      'grass',
+      'assets/shaders/grass_vertex.txt',
+      'assets/shaders/grass_fragment.txt',
+    );
   }
 
   async loadAllTextures() {}
@@ -1098,6 +1105,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const terrainMesh = MeshManager.addMesh(model, 'terrain' + newEntity);
     MeshManager.addBufferElement(
       terrainMesh.meshId,
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1105,6 +1113,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       terrainMesh.meshId,
+      1,
       ShaderDataType.GetType(ShaderType.Float),
       2,
       false,
@@ -1112,6 +1121,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       terrainMesh.meshId,
+      2,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1135,9 +1145,11 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     const grassId = 'grass' + newEntity;
     const grassAmount = 10000;
-    const grassStride = 3;
 
-    this.ecs.addComponent<Grass>(newEntity, new Grass(grassAmount, grassId));
+    this.ecs.addComponent<Grass>(
+      newEntity,
+      new Grass(grassAmount, grassId, 'terrain' + newEntity),
+    );
     this.ecs.addComponent<Flower>(
       newEntity,
       new Flower('flowerId' + newEntity, 10000),
@@ -1148,7 +1160,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       new Tree(
         10000,
         'tree' + newEntity,
-        'treePositions' + newEntity,
+        'terrain' + newEntity,
         'tree' + newEntity,
         'tree' + newEntity,
       ),
@@ -1173,6 +1185,31 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const treeMesh = MeshManager.addMesh(treeModel, tree.meshId);
     MeshManager.addBufferElement(
       treeMesh.meshId,
+      0,
+      ShaderDataType.GetType(ShaderType.Float),
+      3,
+      false,
+      false,
+    );
+    MeshManager.addBufferElement(
+      treeMesh.meshId,
+      1,
+      ShaderDataType.GetType(ShaderType.Float),
+      1,
+      false,
+      false,
+    );
+    MeshManager.addBufferElement(
+      treeMesh.meshId,
+      2,
+      ShaderDataType.GetType(ShaderType.Float),
+      1,
+      false,
+      false,
+    );
+    MeshManager.addBufferElement(
+      treeMesh.meshId,
+      3,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1180,20 +1217,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       treeMesh.meshId,
+      4,
       ShaderDataType.GetType(ShaderType.Float),
       1,
       false,
       true,
     );
-    MeshManager.addBufferElement(
-      treeMesh.meshId,
-      ShaderDataType.GetType(ShaderType.Float),
-      1,
-      false,
-      true,
-    );
-    treeMesh.vertexArray.bindBuffer();
-    treeMesh.vertexArray.bindInstanceBuffer();
+    MeshManager.bindMesh(treeMesh.meshId);
 
     this.ecs.addComponent<Flower>(
       newEntity,
@@ -1202,6 +1232,9 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
 
     this.ecs.addComponent<Surface>(newEntity, new Surface());
     const coords = new Uint8ClampedArray(size * size * 4);
+    for (let i = 0; i < coords.length; i += 4) {
+      coords[i] = 255;
+    }
     const texture = new Texture(
       'splatmap' + newEntity,
       coords,
@@ -1228,17 +1261,12 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const material = new RenderMaterial('terrain' + newEntity);
     MaterialManager.add(material);
 
-    //Grass
-    const grassShader = await ShaderManager.load(
-      'grass',
-      'assets/shaders/grass_vertex.txt',
-      'assets/shaders/grass_fragment.txt',
-    );
     const grassModel = new Model();
     grassModel.addGrass();
     const grassMesh = MeshManager.addMesh(grassModel, 'grass' + newEntity);
     MeshManager.addBufferElement(
       grassMesh.meshId,
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1246,6 +1274,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       grassMesh.meshId,
+      1,
       ShaderDataType.GetType(ShaderType.Float),
       2,
       false,
@@ -1253,6 +1282,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       grassMesh.meshId,
+      2,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1260,21 +1290,21 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       grassMesh.meshId,
+      3,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
       true,
     );
-    grassMesh.vertexArray.bindBuffer();
-    grassMesh.vertexArray.bindInstanceBuffer();
+    MeshManager.bindMesh(grassMesh.meshId);
 
     //Flower bufferlayout
     const flowerModel = new Model();
     flowerModel.addQuad(10, 10);
     const flowerMesh = MeshManager.addMesh(flowerModel, 'flowers' + newEntity);
-
     MeshManager.addBufferElement(
       flowerMesh.meshId,
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1282,6 +1312,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       flowerMesh.meshId,
+      1,
       ShaderDataType.GetType(ShaderType.Float),
       1,
       false,
@@ -1289,13 +1320,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       flowerMesh.meshId,
+      2,
       ShaderDataType.GetType(ShaderType.Float),
       1,
       false,
       true,
     );
-    flowerMesh.vertexArray.bindBuffer();
-    flowerMesh.vertexArray.bindInstanceBuffer();
+    MeshManager.bindMesh(flowerMesh.meshId);
     TextureManager.dirty = true;
   }
 
@@ -1333,6 +1364,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const mesh = MeshManager.addMesh(model, 'light' + entity);
     MeshManager.addBufferElement(
       mesh.meshId,
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1342,16 +1374,17 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
       entity,
       new MeshRenderer(mesh.meshId, [], 'light' + entity, 'basic'),
     );
+    MeshManager.bindMesh(mesh.meshId);
   }
 
   protected async createWater() {
-    const width = 500;
-    const height = 500;
+    const width = 250;
+    const height = 250;
     const entity = this.ecs.createEntity();
     const model = new Model();
     //Change later in runtime with some parameters in UI
     model.addPlane(1, width, height);
-    const mesh = MeshManager.addMesh(model, 'water');
+    const mesh = MeshManager.addMesh(model, 'water' + entity);
     //Add all components
     this.ecs.addComponent<Transform3D>(entity, new Transform3D(0, 0, 0));
     this.ecs.addComponent<Name>(entity, new Name('Water'));
@@ -1360,8 +1393,9 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     this.ecs.addComponent<Surface>(entity, new Surface());
     this.ecs.addComponent<MeshRenderer>(
       entity,
-      new MeshRenderer('water', ['water'], 'water' + entity, 'water'),
+      new MeshRenderer(mesh.meshId, ['water'], 'water' + entity, 'water'),
     );
+    MeshManager.bindMesh(mesh.meshId);
   }
 
   loop() {
@@ -1675,6 +1709,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     const mesh = MeshManager.addMesh(model, 'particleEmitter' + entity);
     MeshManager.addBufferElement(
       mesh.meshId,
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1682,6 +1717,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       mesh.meshId,
+      1,
       ShaderDataType.GetType(ShaderType.Float),
       1,
       false,
@@ -1689,6 +1725,7 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       mesh.meshId,
+      2,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -1696,13 +1733,13 @@ export class MapEditorComponent implements AfterViewInit, OnDestroy {
     );
     MeshManager.addBufferElement(
       mesh.meshId,
+      3,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
       true,
     );
-    mesh.vertexArray.bindBuffer();
-    mesh.vertexArray.bindInstanceBuffer();
+    MeshManager.bindMesh(mesh.meshId);
     this.ecs.addComponent<Transform3D>(entity, new Transform3D(0, 0, 0));
     //Renderer stuff not ECS. ParticleEmitter just holds strings.
     const textureIds = [

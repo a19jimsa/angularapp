@@ -14,10 +14,16 @@ export class BufferLayout {
   public stride = 0;
   public count = 0;
 
-  add(type: GLenum, count: number, normalized = false, isInstanced = false) {
+  add(
+    location: number,
+    type: GLenum,
+    count: number,
+    normalized: boolean,
+    isInstanced: boolean,
+  ) {
     const offset = this.stride;
     this.elements.push({
-      location: this.elements.length,
+      location,
       type,
       count,
       normalized,
@@ -48,28 +54,6 @@ export class BufferLayout {
         return 1;
       default:
         throw new Error(`Unknown buffer element type: ${type}`);
-    }
-  }
-
-  apply() {
-    const gl = Renderer.getGL;
-    for (const element of this.elements) {
-      gl.enableVertexAttribArray(element.location);
-      {
-        gl.vertexAttribPointer(
-          element.location,
-          element.count,
-          element.type,
-          element.normalized,
-          this.stride,
-          element.offset,
-        );
-        if (element.isInstanced) {
-          gl.vertexAttribDivisor(element.location, 1);
-        } else {
-          gl.vertexAttribDivisor(element.location, 0);
-        }
-      }
     }
   }
 }
@@ -117,11 +101,13 @@ export class IndexBuffer {
 export class InstanceBuffer {
   buffer: WebGLBuffer | null;
   instanceData: Float32Array;
+  instanceCount: number;
 
   constructor() {
     const gl = Renderer.getGL;
     this.buffer = gl.createBuffer();
     this.instanceData = new Float32Array();
+    this.instanceCount = 0;
   }
 
   static create(): InstanceBuffer {

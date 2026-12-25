@@ -23,7 +23,6 @@ import { ParticleEmitter } from 'src/particles/particle-emitter';
 import { TrailRenderer } from 'src/components/trail-renderer';
 import { Tree } from 'src/components/tree';
 import { MeshRenderer } from 'src/components/mesh-renderer';
-import { MaterialManager } from 'src/resource-manager/material-manager';
 import { Target, Texture } from 'src/renderer/texture';
 import { ParticleManager } from 'src/resource-manager/particle-manager';
 
@@ -74,6 +73,7 @@ export class RenderSystem {
     MeshManager.addMesh(model, 'skybox');
     MeshManager.addBufferElement(
       'skybox',
+      0,
       ShaderDataType.GetType(ShaderType.Float),
       3,
       false,
@@ -323,14 +323,7 @@ export class RenderSystem {
           shader.setVec3('material.specular', surface.specular);
           shader.setFloat('material.shininess', surface.shininess);
         }
-
-        const mesh = MeshManager.getMesh(grass.meshId);
-        if (!mesh) {
-          console.log('Could not get vertex array' + grass.meshId);
-          continue;
-        }
-        const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh.vertexArray, material, grass.amount);
+        Renderer.drawInstancing(grass.meshId, grass.materialId);
         shader.unbind();
       }
       if (tree && terrain) {
@@ -360,13 +353,7 @@ export class RenderSystem {
           texture.Texture,
           texture.Target,
         );
-        const mesh = MeshManager.getMesh(tree.meshId);
-        if (!mesh) {
-          console.log('Could not get vertex array' + tree.meshId);
-          break;
-        }
-        const material = MaterialManager.get(meshRenderer.materialId);
-        Renderer.drawInstancing(mesh.vertexArray, material, tree.amount);
+        Renderer.drawInstancing(tree.meshId, tree.materialId);
         shader.unbind();
       }
 
@@ -476,16 +463,10 @@ export class RenderSystem {
         );
         slot++;
       }
-      const mesh = MeshManager.getMesh(particleEmitter.meshId);
-      if (!mesh) throw Error('Could not get mesh ' + particleEmitter.meshId);
-      const material = MaterialManager.get(particleEmitter.materialId);
-      if (!material)
-        throw new Error('Could not get material ' + particleEmitter.materialId);
       //Do not like this, but for now
       Renderer.drawInstancing(
-        mesh.vertexArray,
-        material,
-        particleEmitter.aliveCount,
+        particleEmitter.meshId,
+        particleEmitter.materialId,
       );
       particleEmitterShader.unbind();
     }

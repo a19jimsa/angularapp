@@ -72,11 +72,9 @@ export class VertexArray {
   bindBuffer() {
     const gl = Renderer.getGL;
     this.bind();
-
     for (const element of this.bufferLayout.elements) {
       gl.enableVertexAttribArray(element.location);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer.buffer);
-
       gl.vertexAttribPointer(
         element.location,
         element.count,
@@ -85,18 +83,15 @@ export class VertexArray {
         this.bufferLayout.stride,
         element.offset,
       );
-
-      gl.vertexAttribDivisor(element.location, element.isInstanced ? 1 : 0);
+      gl.vertexAttribDivisor(element.location, 0);
     }
-
     this.unbind();
   }
 
   bindInstanceBuffer() {
     const gl = Renderer.getGL;
     this.bind();
-    for (const element of this.bufferLayout.elements) {
-      if (!element.isInstanced) continue;
+    for (const element of this.instanceBufferLayout.elements) {
       gl.enableVertexAttribArray(element.location);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer.buffer);
       gl.vertexAttribPointer(
@@ -105,10 +100,9 @@ export class VertexArray {
         element.type,
         element.normalized,
         this.instanceBufferLayout.stride,
-        0,
+        element.offset,
       );
       gl.vertexAttribDivisor(element.location, 1);
-      console.log(element);
     }
     this.unbind();
   }

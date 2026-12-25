@@ -5,6 +5,8 @@ import { BlendMode, Material } from './material';
 import { Target, Texture } from './texture';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { mat4 } from 'gl-matrix';
+import { MaterialManager } from 'src/resource-manager/material-manager';
+import { MeshManager } from 'src/resource-manager/mesh-manager';
 
 export class Renderer {
   private static gl: WebGL2RenderingContext;
@@ -51,22 +53,26 @@ export class Renderer {
     return Renderer.gl;
   }
 
-  public static drawInstancing(
-    mesh: VertexArray,
-    material: Material,
-    amount: number,
-  ) {
-    if (!mesh.instanceBuffer) throw new Error('Instance buffer is not set');
+  public static drawInstancing(meshId: string, materialId: string) {
+    const material = MaterialManager.get(materialId);
+    const mesh = MeshManager.getMesh(meshId);
+    if (!material)
+      throw new Error('Could not get mesh with material id' + materialId);
+    if (!mesh) throw new Error('Could not get mesh with mesh id' + meshId);
     const gl = Renderer.getGL;
-    mesh.bind();
-    const instanceBuffer = mesh.instanceBuffer.buffer;
+    mesh.vertexArray.bind();
+    const instanceBuffer = mesh.vertexArray.instanceBuffer.buffer;
     if (!instanceBuffer)
       throw new Error('Could not get instance buffer ' + instanceBuffer);
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
     gl.bufferSubData(
       gl.ARRAY_BUFFER,
       0,
-      mesh.instanceBuffer.instanceData.subarray(0, amount * 3),
+      mesh.vertexArray.instanceBuffer.instanceData.subarray(
+        0,
+        mesh.vertexArray.instanceBuffer.instanceCount *
+          mesh.vertexArray.instanceBufferLayout.count,
+      ),
     );
     //Must be true on 3d mesh otherwise, back vertex draws over closer.
     gl.depthMask(material.depthWrite);
@@ -88,23 +94,23 @@ export class Renderer {
     gl.cullFace(gl.FRONT);
     gl.drawElementsInstanced(
       gl.TRIANGLES,
-      mesh.indexBuffer.getCount(),
+      mesh.vertexArray.indexBuffer.getCount(),
       gl.UNSIGNED_SHORT,
       0,
-      amount,
+      mesh.vertexArray.instanceBuffer.instanceCount,
     );
     gl.cullFace(gl.BACK);
     gl.drawElementsInstanced(
       gl.TRIANGLES,
-      mesh.indexBuffer.getCount(),
+      mesh.vertexArray.indexBuffer.getCount(),
       gl.UNSIGNED_SHORT,
       0,
-      amount,
+      mesh.vertexArray.instanceBuffer.instanceCount,
     );
     gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.enable(gl.CULL_FACE);
-    mesh.unbind();
+    mesh.vertexArray.unbind();
   }
 
   private static setupGL() {
