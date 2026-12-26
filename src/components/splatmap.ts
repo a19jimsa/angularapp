@@ -2,13 +2,13 @@ import { Component } from './component';
 
 export class Splatmap extends Component {
   override type: string = 'Splatmap';
-  splatmapId: string;
+  textureId: string;
   size: number;
   dirty: boolean = true;
   layers: number = -1;
-  constructor(splatmapId: string, size: number) {
+  constructor(textureId: string, size: number) {
     super();
-    this.splatmapId = splatmapId;
+    this.textureId = textureId;
     this.size = size;
   }
 }

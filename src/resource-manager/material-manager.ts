@@ -8,8 +8,6 @@ export class MaterialManager {
   }
 
   public static get(id: string) {
-    const material = this.materials.get(id);
-    if (!material) throw new Error('Could not get material with id ' + id);
-    return material;
+    return this.materials.get(id);
   }
 }

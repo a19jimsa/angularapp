@@ -99,9 +99,9 @@ export class BrushSystem {
           'Splatmap',
         );
         if (!splatmap) return;
-        const texture = TextureManager.getTexture(splatmap.splatmapId);
+        const texture = TextureManager.getTexture(splatmap.textureId);
         if (!texture)
-          throw new Error('Could not get texture with ' + splatmap.splatmapId);
+          throw new Error('Could not get texture with ' + splatmap.textureId);
         this.paintImage(
           splatmap.size,
           texture.ImageData as Uint8ClampedArray,

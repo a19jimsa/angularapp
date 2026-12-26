@@ -1,5 +1,3 @@
-import { Texture } from './texture';
-
 export enum BlendMode {
   Opaque = 'Opaque',
   AlphaBlend = 'Alpha Blend',
@@ -20,10 +18,29 @@ export const BlendModeLabels: Record<BlendMode, string> = {
   [BlendMode.AlphaBlend]: 'Alpha Blend',
 };
 
+export enum UniformType {
+  Float,
+  Int,
+  Vec2,
+  Vec3,
+  Vec4,
+  Mat3,
+  Mat4,
+  Sampler2D,
+}
+
+export interface UniformValue {
+  component: string;
+  type: UniformType;
+  property: string;
+}
+
 export class Material {
   id: string;
   depthWrite = true;
   blendMode: BlendMode = BlendMode.Opaque;
+  uniforms: Map<string, UniformValue> = new Map();
+  textures: Map<string, string | null> = new Map();
 
   constructor(id: string) {
     this.id = id;

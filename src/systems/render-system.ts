@@ -1,30 +1,20 @@
 import { Ecs } from '../core/ecs';
-import { Surface } from 'src/components/surface';
 import { PerspectiveCamera } from 'src/renderer/perspective-camera';
-import { Splatmap } from 'src/components/splatmap';
 import { mat4, vec3 } from 'gl-matrix';
-import { AnimatedTexture } from 'src/components/animatedTexture';
 import { Transform3D } from 'src/components/transform3D';
-import { Water } from 'src/components/water';
-import { Terrain } from 'src/components/terrain';
-import { Pivot } from 'src/components/pivot';
 import { ShaderManager } from 'src/resource-manager/shader-manager';
 import { Light } from 'src/components/light';
 import { Entity } from 'src/app/entity';
 import { Renderer } from 'src/renderer/renderer';
-import { Grass } from 'src/components/grass';
 import { MeshManager } from 'src/resource-manager/mesh-manager';
 import { TextureManager } from 'src/resource-manager/texture-manager';
-import { BrushImage } from 'src/components/brush-image';
 import { Model } from 'src/renderer/model';
 import { ShaderDataType, ShaderType } from 'src/renderer/shader-data-type';
 import { VertexArray } from 'src/renderer/vertex-array';
-import { ParticleEmitter } from 'src/particles/particle-emitter';
-import { TrailRenderer } from 'src/components/trail-renderer';
-import { Tree } from 'src/components/tree';
 import { MeshRenderer } from 'src/components/mesh-renderer';
 import { Target, Texture } from 'src/renderer/texture';
-import { ParticleManager } from 'src/resource-manager/particle-manager';
+import { MaterialManager } from 'src/resource-manager/material-manager';
+import { UniformType } from 'src/renderer/material';
 
 export class RenderSystem {
   private camera: PerspectiveCamera;
@@ -169,20 +159,7 @@ export class RenderSystem {
     }
 
     for (const entity of ecs.getEntities()) {
-      const splatmap = ecs.getComponent<Splatmap>(entity, 'Splatmap');
-      const grass = ecs.getComponent<Grass>(entity, 'Grass');
-      const tree = ecs.getComponent<Tree>(entity, 'Tree');
-      const animatedTexture = ecs.getComponent<AnimatedTexture>(
-        entity,
-        'AnimatedTexture',
-      );
-      const water = ecs.getComponent<Water>(entity, 'Water');
-      const terrain = ecs.getComponent<Terrain>(entity, 'Terrain');
-      const pivot = ecs.getComponent<Pivot>(entity, 'Pivot');
-      const transform3D = ecs.getComponent<Transform3D>(entity, 'Transform3D');
-      const surface = ecs.getComponent<Surface>(entity, 'Surface');
       const modelMatrix = mat4.create();
-
       //Render starts here ish...
       const meshRenderer = ecs.getComponent<MeshRenderer>(
         entity,
@@ -198,32 +175,14 @@ export class RenderSystem {
           this.updateNormals(mesh.vertexArray);
           meshRenderer.dirty = false;
         }
-        if (splatmap) {
-          const texture = TextureManager.getTexture(splatmap.splatmapId);
-          if (!texture) break;
-          if (splatmap.dirty) {
-            texture.updateTexture(texture.ImageData as Uint8ClampedArray);
-            splatmap.dirty = false;
-          }
-        }
-
-        // if (pivot && transform3D) {
-        //   const pivotShader = ShaderManager.getShader('debug');
-        //   pivotShader.bind();
-        //   pivotShader.setUniformMat4(
-        //     'u_matrix',
-        //     this.camera.getViewProjectionMatrix(),
-        //   );
-        //   mat4.translate(modelMatrix, modelMatrix, transform3D.position);
-        //   pivotShader.setUniformMat4('u_model', modelMatrix);
-        //   const vao = MeshManager.getMesh('pivot');
-        //   if (!vao) continue;
-        //   Renderer.drawLines(vao);
-        //   pivotShader.unbind();
-        // }
         const shader = ShaderManager.getShader(meshRenderer.shaderId);
+        const material = MaterialManager.get(meshRenderer.materialId);
         if (!shader)
           throw new Error('Could not get shader ' + meshRenderer.shaderId);
+        if (!material)
+          throw new Error(
+            'Could not get material with id ' + meshRenderer.materialId,
+          );
         shader.bind();
         shader.setUniformMat4(
           'u_matrix',
@@ -231,61 +190,49 @@ export class RenderSystem {
         );
         shader.setVec3('u_cameraPos', cameraPos);
         shader.setFloat('u_time', performance.now());
+        shader.setUniformMat4('u_model', modelMatrix);
 
-        if (light && lightPos) {
-          shader.setVec3('light.position', lightPos.position);
-          shader.setVec3('light.ambient', light.ambient);
-          shader.setVec3('light.diffuse', light.diffuse);
-          shader.setVec3('light.direction', light.direction);
-        }
+        for (const [name, uniform] of material.uniforms) {
+          const component = ecs.getComponent(entity, uniform.component);
+          if (!component) continue;
+          const value = (component as unknown as Record<string, unknown>)[
+            uniform.property
+          ];
+          if (value === undefined) continue;
+          switch (uniform.type) {
+            case UniformType.Float:
+              if (typeof value === 'number') {
+                shader.setFloat(name, value);
+              }
+              break;
+            case UniformType.Vec2:
+              if (value instanceof Float32Array) {
+                shader.setVec2(name, value);
+              }
+              break;
 
-        if (surface) {
-          shader.setVec3('material.ambient', surface.ambient);
-          shader.setVec3('material.diffuse', surface.diffuse);
-          shader.setVec3('material.specular', surface.specular);
-          shader.setFloat('material.shininess', surface.shininess);
-        }
-
-        if (terrain) {
-          shader.setFloat('u_tiling', terrain.tiling);
-          shader.setFloat('u_fogPower', terrain.fogPower);
-          shader.setVec4('u_colors', terrain.colors);
-          shader.setVec3('u_fogColor', terrain.fogColor);
-        }
-
-        if (animatedTexture) {
-          shader.setFloat('u_animationSpeed', animatedTexture.speed);
-        }
-
-        if (splatmap) {
-          const brushImage = ecs.getComponent<BrushImage>(entity, 'BrushImage');
-          if (brushImage) {
-            shader.setVec2('u_brushUV', brushImage.UV);
-            shader.setFloat('u_brushLayer', brushImage.layer);
-            shader.setFloat('u_brushSize', brushImage.size);
+            case UniformType.Vec3:
+              if (value instanceof Float32Array) {
+                shader.setVec3(name, value);
+              }
+              break;
+            case UniformType.Vec4:
+              if (value instanceof Float32Array) {
+                shader.setVec4(name, value);
+              }
+              break;
+            case UniformType.Mat4:
+              if (value instanceof Float32Array) {
+                shader.setUniformMat4(name, value);
+              }
+              break;
           }
-        }
-
-        if (transform3D) {
-          mat4.translate(modelMatrix, modelMatrix, transform3D.position);
-          mat4.rotateX(modelMatrix, modelMatrix, transform3D.rotation[0]);
-          mat4.rotateY(modelMatrix, modelMatrix, transform3D.rotation[1]);
-          mat4.rotateZ(modelMatrix, modelMatrix, transform3D.rotation[2]);
-          mat4.scale(modelMatrix, modelMatrix, transform3D.scale);
-          shader.setUniformMat4('u_model', modelMatrix);
-        }
-
-        if (water) {
-          shader.setFloat('u_displacmentScale', water.displacement);
-          shader.setFloat('u_tiling', water.tiling);
-          shader.setFloat('u_flowSpeed', water.flowSpeed);
-          shader.setVec3('u_color', water.color);
         }
 
         let slot = 0;
         for (const textureId of meshRenderer.textureIds) {
           const texture = TextureManager.getTexture(textureId);
-          if (!texture) throw new Error('Could not get texture ' + texture);
+          if (!texture) throw new Error('Could not get texture ' + textureId);
           shader.setUniform(
             slot,
             texture.UniformName,
@@ -300,175 +247,103 @@ export class RenderSystem {
         shader.unbind();
       }
 
-      if (grass) {
-        const shader = ShaderManager.getShader('grass');
-        if (!shader) continue;
-        shader.bind();
-        shader.setUniformMat4(
-          'u_matrix',
-          this.camera.getViewProjectionMatrix(),
-        );
-        shader.setUniformMat4('u_model', modelMatrix);
-        shader.setFloat('u_time', performance.now() * 0.01);
-        shader.setVec3('u_cameraPos', cameraPos);
-        if (light && lightPos) {
-          shader.setVec3('light.position', lightPos.position);
-          shader.setVec3('light.ambient', light.ambient);
-          shader.setVec3('light.diffuse', light.diffuse);
-          shader.setVec3('light.direction', light.direction);
-        }
-        if (surface) {
-          shader.setVec3('material.ambient', surface.ambient);
-          shader.setVec3('material.diffuse', surface.diffuse);
-          shader.setVec3('material.specular', surface.specular);
-          shader.setFloat('material.shininess', surface.shininess);
-        }
-        Renderer.drawInstancing(grass.meshId, grass.materialId);
-        shader.unbind();
-      }
-      if (tree && terrain) {
-        const shader = ShaderManager.getShader('tree');
-        if (!shader) continue;
-        shader.bind();
-        shader.setUniformMat4(
-          'u_matrix',
-          this.camera.getViewProjectionMatrix(),
-        );
-        shader.setUniformMat4('u_model', modelMatrix);
-        shader.setFloat('u_fogPower', terrain.fogPower);
-        shader.setVec3(
-          'u_fogColor',
-          vec3.fromValues(
-            terrain.fogColor[0],
-            terrain.fogColor[1],
-            terrain.fogColor[2],
-          ),
-        );
-        shader.setVec3('u_cameraPos', cameraPos);
-        const texture = TextureManager.getTexture(tree.textureId);
-        if (!texture) throw new Error('Could not get texture ' + texture);
-        shader.setUniform(
-          0,
-          texture.UniformName,
-          texture.Texture,
-          texture.Target,
-        );
-        Renderer.drawInstancing(tree.meshId, tree.materialId);
-        shader.unbind();
-      }
+      // //Global
+      // shader.setUniformMat4('u_matrix', this.camera.getViewProjectionMatrix());
+      // shader.setUniformMat4('u_model', modelMatrix);
+      // shader.setFloat('u_time', performance.now() * 0.01);
+      // shader.setVec3('u_cameraPos', cameraPos);
+      // if (light && lightPos) {
+      //   shader.setVec3('light.position', lightPos.position);
+      //   shader.setVec3('light.ambient', light.ambient);
+      //   shader.setVec3('light.diffuse', light.diffuse);
+      //   shader.setVec3('light.direction', light.direction);
+      // }
 
-      const trailRenderer = ecs.getComponent<TrailRenderer>(
-        entity,
-        'TrailRenderer',
-      );
-      if (trailRenderer) {
-        const shader = ShaderManager.getShader('trail');
-        if (!shader) throw new Error('Could not get shader trail');
-        shader.bind();
-        shader.setUniformMat4(
-          'u_matrix',
-          this.camera.getViewProjectionMatrix(),
-        );
-        const mesh = MeshManager.getMesh(trailRenderer.meshId);
-        if (!mesh) throw new Error('Mesh is not trail' + trailRenderer.meshId);
-        Renderer.drawStrip(mesh.vertexArray);
-        shader.unbind();
-      }
+      //   //Render particles
+      //   const particleEmitter = ecs.getComponent<ParticleEmitter>(
+      //     entity,
+      //     'ParticleEmitter',
+      //   );
 
-      //Render particles
-      const particleEmitter = ecs.getComponent<ParticleEmitter>(
-        entity,
-        'ParticleEmitter',
-      );
-
-      if (!particleEmitter) continue;
-      const particleEmitterShader = ShaderManager.getShader(
-        particleEmitter.shaderId,
-      );
-      if (!particleEmitterShader)
-        throw new Error('Could not get shader ' + particleEmitter.shaderId);
-      particleEmitterShader.bind();
-      if (transform3D) {
-        particleEmitterShader.setVec3(
-          'u_rotation',
-          vec3.fromValues(
-            transform3D.rotation[0],
-            transform3D.rotation[1],
-            transform3D.rotation[2],
-          ),
-        );
-      }
-      particleEmitterShader.setUniformMat4(
-        'u_matrix',
-        this.camera.getViewProjectionMatrix(),
-      );
-      const particleProp = ParticleManager.getParticleProp(
-        particleEmitter.particlePropid,
-      );
-      particleEmitterShader.setFloat('u_time', performance.now() * 0.001);
-      particleEmitterShader.setVec2('u_speed', particleEmitter.speed);
-      particleEmitterShader.setVec3('u_scale', particleProp.scale);
-      particleEmitterShader.setVec3('u_color', particleProp.color);
-      let slot = 0;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.scaleCurveX.UniformName,
-        particleProp.scaleCurveX.Texture,
-        particleProp.scaleCurveX.Target,
-      );
-      slot++;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.scaleCurveY.UniformName,
-        particleProp.scaleCurveY.Texture,
-        particleProp.scaleCurveY.Target,
-      );
-      slot++;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.scaleCurveZ.UniformName,
-        particleProp.scaleCurveZ.Texture,
-        particleProp.scaleCurveZ.Target,
-      );
-      slot++;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.colorCurve.UniformName,
-        particleProp.colorCurve.Texture,
-        particleProp.colorCurve.Target,
-      );
-      slot++;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.opacityCurve.UniformName,
-        particleProp.opacityCurve.Texture,
-        particleProp.opacityCurve.Target,
-      );
-      slot++;
-      particleEmitterShader.setUniform(
-        slot,
-        particleProp.displacement.UniformName,
-        particleProp.displacement.Texture,
-        particleProp.displacement.Target,
-      );
-      slot++;
-      for (const textureid of particleEmitter.textureIds) {
-        const texture = TextureManager.getTexture(textureid);
-        if (!texture) continue;
-        particleEmitterShader.setUniform(
-          slot,
-          texture.UniformName,
-          texture.Texture,
-          texture.Target,
-        );
-        slot++;
-      }
-      //Do not like this, but for now
-      Renderer.drawInstancing(
-        particleEmitter.meshId,
-        particleEmitter.materialId,
-      );
-      particleEmitterShader.unbind();
+      //   if (!particleEmitter) continue;
+      //   const particleEmitterShader = ShaderManager.getShader(
+      //     particleEmitter.shaderId,
+      //   );
+      //   if (!particleEmitterShader)
+      //     throw new Error('Could not get shader ' + particleEmitter.shaderId);
+      //   particleEmitterShader.bind();
+      //   particleEmitterShader.setUniformMat4(
+      //     'u_matrix',
+      //     this.camera.getViewProjectionMatrix(),
+      //   );
+      //   const particleProp = ParticleManager.getParticleProp(
+      //     particleEmitter.particlePropid,
+      //   );
+      //   particleEmitterShader.setFloat('u_time', performance.now() * 0.001);
+      //   particleEmitterShader.setVec2('u_speed', particleEmitter.speed);
+      //   particleEmitterShader.setVec3('u_scale', particleProp.scale);
+      //   particleEmitterShader.setVec3('u_color', particleProp.color);
+      //   let slot = 0;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.scaleCurveX.UniformName,
+      //     particleProp.scaleCurveX.Texture,
+      //     particleProp.scaleCurveX.Target,
+      //   );
+      //   slot++;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.scaleCurveY.UniformName,
+      //     particleProp.scaleCurveY.Texture,
+      //     particleProp.scaleCurveY.Target,
+      //   );
+      //   slot++;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.scaleCurveZ.UniformName,
+      //     particleProp.scaleCurveZ.Texture,
+      //     particleProp.scaleCurveZ.Target,
+      //   );
+      //   slot++;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.colorCurve.UniformName,
+      //     particleProp.colorCurve.Texture,
+      //     particleProp.colorCurve.Target,
+      //   );
+      //   slot++;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.opacityCurve.UniformName,
+      //     particleProp.opacityCurve.Texture,
+      //     particleProp.opacityCurve.Target,
+      //   );
+      //   slot++;
+      //   particleEmitterShader.setUniform(
+      //     slot,
+      //     particleProp.displacement.UniformName,
+      //     particleProp.displacement.Texture,
+      //     particleProp.displacement.Target,
+      //   );
+      //   slot++;
+      //   for (const textureid of particleEmitter.textureIds) {
+      //     const texture = TextureManager.getTexture(textureid);
+      //     if (!texture) continue;
+      //     particleEmitterShader.setUniform(
+      //       slot,
+      //       texture.UniformName,
+      //       texture.Texture,
+      //       texture.Target,
+      //     );
+      //     slot++;
+      //   }
+      //   //Do not like this, but for now
+      //   Renderer.drawInstancing(
+      //     particleEmitter.meshId,
+      //     particleEmitter.materialId,
+      //   );
+      //   particleEmitterShader.unbind();
+      //
     }
   }
 
